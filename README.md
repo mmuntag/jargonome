@@ -200,3 +200,17 @@ not fit. A 10px floor keeps the smallest ones readable.
 A fixed seed and sorted passes throughout: the same cache produces a byte-identical
 index, and the word cloud lays out identically on every run because the page seeds its
 own PRNG before drawing.
+
+## License
+
+The code is MIT-licensed &mdash; see `LICENSE`. `CITATION.cff` is there if you would
+rather cite it than just copy it.
+
+**The paper metadata is not covered by that license.** `fetch` downloads titles,
+abstracts and author lists from the conference sites into `data/cache/`, which is
+gitignored and never redistributed here; those records remain subject to the ICLR, ICML,
+NeurIPS and OpenReview terms. The repo ships the fetcher, not the corpus.
+
+`synonyms.txt` is checked in and holds terms mined from the abstracts. Isolated
+one-to-three word phrases carry no copyright of their own &mdash; whole abstracts do, so
+they stay out of the repo.
