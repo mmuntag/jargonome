@@ -1,8 +1,8 @@
-"""mlconcepts -- which ideas the ML community talked about, 2021-2026.
+"""jargonome -- which ideas the ML community talked about, 2021-2026.
 
-    python mlconcepts.py fetch    download ICLR/ICML/NeurIPS paper metadata
-    python mlconcepts.py build    extract terms, synonyms and the static web/ payload
-    python mlconcepts.py serve    preview web/ at http://localhost:8000
+    python jargonome.py fetch    download ICLR/ICML/NeurIPS paper metadata
+    python jargonome.py build    extract terms, synonyms and the static web/ payload
+    python jargonome.py serve    preview web/ at http://localhost:8000
 
 Runs are deterministic: same cache + same seed gives byte-identical output.
 """
