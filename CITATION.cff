@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: mlconcepts
+abstract: >-
+  Mines the technical vocabulary out of the titles and abstracts of every
+  accepted ICLR, ICML and NeurIPS paper from 2021-2025, and serves a small site
+  for exploring how each term rose or fell.
+type: software
+authors:
+  - family-names: Muntag
+    given-names: Márton
+license: MIT
+version: 0.1.0
+date-released: "2026-08-31"
+repository-code: "https://github.com/mmuntag/mlconcepts"
+keywords:
+  - machine learning
+  - bibliometrics
+  - terminology extraction
+  - science of science
