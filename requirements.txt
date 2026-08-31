@@ -1,3 +1,3 @@
-# mlconcepts runs on the Python standard library alone -- there is nothing to
+# jargonome runs on the Python standard library alone -- there is nothing to
 # install beyond Python >= 3.10.  The two front-end libraries (wordcloud2.js and
 # Chart.js) are loaded from a CDN by web/index.html.

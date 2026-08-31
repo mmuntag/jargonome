@@ -1,8 +1,8 @@
-# mlconcepts
+# jargonome
 
 Which ideas the machine learning community actually talked about, 2021&ndash;2026.
 
-`mlconcepts` downloads every accepted paper from ICLR, ICML and NeurIPS across those
+`jargonome` downloads every accepted paper from ICLR, ICML and NeurIPS across those
 six years, mines the technical vocabulary out of the titles and abstracts, and builds
 a static site for exploring how each term rose or fell.
 
@@ -23,7 +23,7 @@ front-end libraries (wordcloud2.js, Chart.js) come from a CDN.
 ## Install
 
 ```sh
-git clone <this repo> && cd mlconcepts
+git clone <this repo> && cd jargonome
 uv venv && source .venv/bin/activate
 ```
 
@@ -32,9 +32,9 @@ There are no packages to install; `requirements.txt` is empty by design.
 ## Usage
 
 ```sh
-python mlconcepts.py fetch    # download paper metadata  (~78 MB, a few minutes)
-python mlconcepts.py build    # extract terms, write web/data  (~3 minutes)
-python mlconcepts.py serve    # preview web/ at http://localhost:8000
+python jargonome.py fetch    # download paper metadata  (~78 MB, a few minutes)
+python jargonome.py build    # extract terms, write web/data  (~3 minutes)
+python jargonome.py serve    # preview web/ at http://localhost:8000
 ```
 
 `fetch` skips conference-years it already has; `--force` re-downloads them, which a
@@ -233,7 +233,7 @@ autoencoder` &rarr; VAE, `multilayer perceptron` &rarr; MLP.
 ## Layout
 
 ```
-mlconcepts.py       fetch / build / serve
+jargonome.py        fetch / build / serve
 terms.py            term and acronym extraction
 data/loaders.py     download and normalize paper metadata
 data/cache/         raw per-conference-year metadata  (gitignored)
