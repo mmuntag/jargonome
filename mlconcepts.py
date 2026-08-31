@@ -1,8 +1,8 @@
 """mlconcepts -- which ideas the ML community talked about, 2021-2026.
 
     python mlconcepts.py fetch    download ICLR/ICML/NeurIPS paper metadata
-    python mlconcepts.py build    extract terms, synonyms and the paper index
-    python mlconcepts.py serve    browse the result at http://localhost:8000
+    python mlconcepts.py build    extract terms, synonyms and the static web/ payload
+    python mlconcepts.py serve    preview web/ at http://localhost:8000
 
 Runs are deterministic: same cache + same seed gives byte-identical output.
 """
@@ -11,9 +11,9 @@ import argparse
 import json
 import sys
 from collections import Counter, defaultdict
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from functools import partial
+from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -22,48 +22,11 @@ from data import loaders
 
 SEED = 0  # also drives the word-cloud layout, so the picture is reproducible
 ROOT = Path(__file__).parent
-INDEX = ROOT / "data" / "index"
+WEB = ROOT / "web" / "data"   # the static payload the page is built from
 SYNONYMS = ROOT / "synonyms.txt"
 SUGGESTED = ROOT / "synonyms_suggested.txt"
 
 SUB = ">"  # joins an area and one of its subareas into a single filter key
-HOT = 1.5  # a term is hot/faded when its share of the papers moves by this factor
-# The six label pairs a term can carry, as bit positions: each paper is sent as the
-# mask of the pairs its terms fall into, which is all the page needs to count the
-# papers behind any combination of the labels.
-CLASSES = [f"{t} {r}" for t in ("hot", "stable", "faded")
-           for r in ("ubiquitous", "niche")]
-
-
-def trend(rates):
-    """hot / stable / faded, from a term's share of each year's papers.
-
-    Shares, not counts: the conferences grew from 4.4k to 13k papers a year, so
-    raw counts rise for almost every term.  The first two years are compared
-    against the last two, which smooths the single-year noise.  A selection with
-    no complete year behind it -- a subarea only 2026 has used, say -- has nothing
-    to compare and reads as stable.
-    """
-    if not rates:
-        return "stable"
-    early = sum(rates[:2]) / len(rates[:2])
-    late = sum(rates[-2:]) / len(rates[-2:])
-    if late >= HOT * early:
-        return "hot"
-    if early >= HOT * late:
-        return "faded"
-    return "stable"
-
-
-def reach(cells, years):
-    """ubiquitous / niche: is the term used at every venue, or only at some?
-
-    Judged per year over the years the term actually appears in, so a term that
-    is merely young is not called niche for the years before it existed.
-    """
-    live = [y for y in years if any(cells[c, y] for c in loaders.CONFS)]
-    every = [y for y in live if all(cells[c, y] for c in loaders.CONFS)]
-    return "ubiquitous" if 2 * len(every) >= len(live) else "niche"
 
 
 SYNONYM_HEADER = """\
@@ -143,161 +106,19 @@ def build():
     ]
     index.sort(key=lambda t: (-t["count"], t["key"]))
 
-    INDEX.mkdir(exist_ok=True)
-    (INDEX / "terms.json").write_text(json.dumps(index))
-    (INDEX / "papers.json").write_text(
-        json.dumps(
-            [
-                {
-                    k: p[k]
-                    for k in ("title", "authors", "url", "area", "subarea",
-                              "conf", "year")
-                }
-                for p in papers
-            ]
-        )
-    )
+    export(papers, index)
     write_synonyms(found, expansions)
-    print(f"  wrote {INDEX}/terms.json, {INDEX}/papers.json")
 
 
-class Handler(BaseHTTPRequestHandler):
-    """Serves the page and three JSON endpoints over the in-memory index."""
-
-    def do_GET(self):
-        route = urlparse(self.path)
-        query = {k: v[0] for k, v in parse_qs(route.query).items()}
-        if route.path == "/":
-            return self._send(
-                (ROOT / "web" / "index.html").read_bytes(), "text/html; charset=utf-8"
-            )
-        if route.path == "/api/terms":
-            # Counts, trend and reach are all recomputed over the chosen areas, so
-            # the cloud, the plot and the paper list describe the same papers.
-            keep = self._selected(query)
-            venues = Counter(
-                (p["conf"], p["year"]) for p, k in zip(self.papers, keep) if k
-            )
-            totals = {y: sum(venues[c, y] for c in loaders.CONFS) for y in self.rated}
-            # The early years carry no primary area, so an area filter leaves them
-            # empty: trends are read over the years the selection has papers in,
-            # and reach only over the years it has papers at every venue.
-            years = [y for y in self.rated if totals[y]]
-            full = [y for y in years if all(venues[c, y] for c in loaders.CONFS)]
-            found = []
-            masks = [0] * len(self.papers)
-            for t in self.terms:
-                cells = Counter()
-                for i in t["papers"]:
-                    if keep[i]:
-                        p = self.papers[i]
-                        cells[p["conf"], p["year"]] += 1
-                if not cells:
-                    continue
-                rates = [
-                    sum(cells[c, y] for c in loaders.CONFS) / totals[y] for y in years
-                ]
-                label = {"trend": trend(rates), "reach": reach(cells, full)}
-                bit = 1 << CLASSES.index(f"{label['trend']} {label['reach']}")
-                for i in t["papers"]:
-                    if keep[i]:
-                        masks[i] |= bit
-                found.append(
-                    {"key": t["key"], "term": t["term"], "acronym": t["acronym"],
-                     "count": sum(cells.values()), **label}
-                )
-            found.sort(key=lambda t: (-t["count"], t["key"]))
-            return self._json(
-                {
-                    "seed": SEED,
-                    "confs": loaders.CONFS,
-                    "years": self.years,
-                    "areas": self.areas,
-                    "papers": sum(keep),
-                    "classes": CLASSES,
-                    # Papers per mask; those using no term at all are left out.
-                    "masks": Counter(m for m in masks if m),
-                    "terms": found,
-                }
-            )
-        if route.path == "/api/series":
-            # Papers per (conference, year) for one term -- the line plot.
-            keep = self._selected(query)
-            counts = defaultdict(int)
-            for i in self.by_key[query["key"]]["papers"]:
-                p = self.papers[i]
-                counts[f"{p['conf']} {p['year']}"] += keep[i]
-            # null, not 0, for a year the venue has not published: the line breaks
-            # there instead of diving to the axis.
-            return self._json(
-                {
-                    conf: [counts[f"{conf} {y}"] if (conf, y) in self.published
-                           else None for y in self.years]
-                    for conf in loaders.CONFS
-                }
-            )
-        if route.path == "/api/papers":
-            # The papers behind one point of the line plot.
-            keep = self._selected(query)
-            hits = [
-                self.papers[i]
-                for i in self.by_key[query["key"]]["papers"]
-                if keep[i]
-                and self.papers[i]["conf"] == query["conf"]
-                and self.papers[i]["year"] == int(query["year"])
-            ]
-            hits.sort(key=lambda p: p["title"])
-            return self._json(hits)
-        self.send_error(404)
-
-    def _selected(self, query):
-        """Per-paper 0/1 membership of the request.
-
-        No `areas` means every area; an area named in no `subs` key keeps all of its
-        subareas, so the page only has to send the areas it actually narrowed.
-        """
-        areas = set(query.get("areas", "").split("|"))
-        subs = set(query.get("subs", "").split("|"))
-        narrowed = {key.split(SUB)[0] for key in subs if key}
-        return [
-            int(("areas" not in query or p["area"] in areas)
-                and (p["area"] not in narrowed
-                     or f"{p['area']}{SUB}{p['subarea']}" in subs))
-            for p in self.papers
-        ]
-
-    def _json(self, payload):
-        self._send(json.dumps(payload).encode(), "application/json")
-
-    def _send(self, body, content_type):
-        self.send_response(200)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, *args):
-        pass
-
-
-def serve(port):
-    Handler.terms = json.loads((INDEX / "terms.json").read_text())
-    Handler.papers = json.loads((INDEX / "papers.json").read_text())
-    Handler.by_key = {t["key"]: t for t in Handler.terms}
-    Handler.years = sorted({p["year"] for p in Handler.papers})
-    Handler.published = {(p["conf"], p["year"]) for p in Handler.papers}
-    # A term's share of a year is only comparable where every venue has published:
-    # 2026 is ICLR alone so far, so its papers count in the cloud, the plot and the
-    # lists, but the hot/faded reading stops at the last year all three are in.
-    Handler.rated = [y for y in Handler.years
-                     if all((c, y) in Handler.published for c in loaders.CONFS)]
-    counts = Counter((p["area"], p["subarea"]) for p in Handler.papers)
+def areas_of(papers):
+    """The primary areas, each with its subareas, biggest first at both levels."""
+    counts = Counter((p["area"], p["subarea"]) for p in papers)
     grouped = defaultdict(list)
     for (area, sub), n in counts.items():
         grouped[area].append({"name": sub, "count": n})
-    # Biggest first, at both levels; whatever the venue left unlabelled goes last.
+    # Whatever the venue left unlabelled goes last.
     rank = lambda e: (e["name"] == loaders.UNSPECIFIED, -e["count"], e["name"])
-    Handler.areas = sorted(
+    return sorted(
         (
             {
                 "name": area,
@@ -308,10 +129,64 @@ def serve(port):
         ),
         key=rank,
     )
-    print(f"{len(Handler.terms)} terms over {len(Handler.papers)} papers")
-    print(f"{len(Handler.areas)} primary areas, {len(counts)} subareas")
+
+
+def export(papers, index):
+    """Write the static files web/ is a plain directory of.
+
+    The page does its own filtering, so it needs every paper's (area, subarea),
+    conference and year up front -- sent as three arrays of small integers -- plus
+    the term postings.  Titles, authors and URLs are the bulk of the data and are
+    only ever read one point of the plot at a time, so they go into one file per
+    conference-year, fetched on the click that needs them.
+    """
+    areas = areas_of(papers)
+    pairs = [f"{a['name']}{SUB}{s['name']}" for a in areas for s in a["subareas"]]
+    pair_id = {key: i for i, key in enumerate(pairs)}
+    years = sorted({p["year"] for p in papers})
+    published = {(p["conf"], p["year"]) for p in papers}
+
+    (WEB / "papers").mkdir(parents=True, exist_ok=True)
+    (WEB / "index.json").write_text(
+        json.dumps(
+            {
+                "seed": SEED,
+                "confs": loaders.CONFS,
+                "years": years,
+                # Which venues have published which year at all: 2026 is ICLR alone
+                # so far, and the plot breaks its line rather than drawing a zero.
+                "published": [
+                    [int((c, y) in published) for y in years] for c in loaders.CONFS
+                ],
+                "areas": areas,
+                "pairs": pairs,
+                "papers": {
+                    "pair": [pair_id[f"{p['area']}{SUB}{p['subarea']}"] for p in papers],
+                    "conf": [loaders.CONFS.index(p["conf"]) for p in papers],
+                    "year": [years.index(p["year"]) for p in papers],
+                },
+                "terms": [
+                    {k: t[k] for k in ("key", "term", "acronym", "papers")}
+                    for t in index
+                ],
+            }
+        )
+    )
+    shards = defaultdict(dict)
+    for i, p in enumerate(papers):
+        shards[f"{p['conf']}-{p['year']}"][i] = {
+            k: p[k] for k in ("title", "authors", "url")
+        }
+    for name, shard in sorted(shards.items()):
+        (WEB / "papers" / f"{name}.json").write_text(json.dumps(shard))
+    print(f"  wrote {WEB}/index.json and {len(shards)} paper files")
+
+
+def serve(port):
+    """Preview web/ exactly as GitHub Pages would publish it: static files only."""
+    handler = partial(SimpleHTTPRequestHandler, directory=str(ROOT / "web"))
     print(f"http://localhost:{port}")
-    HTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    HTTPServer(("127.0.0.1", port), handler).serve_forever()
 
 
 def main():
@@ -319,8 +194,8 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     fetch = sub.add_parser("fetch", help="download paper metadata")
     fetch.add_argument("--force", action="store_true", help="re-download cached years")
-    sub.add_parser("build", help="extract terms and build the index")
-    web = sub.add_parser("serve", help="browse the index")
+    sub.add_parser("build", help="extract terms and write web/data")
+    web = sub.add_parser("serve", help="preview web/ locally")
     web.add_argument("--port", type=int, default=8000)
 
     args = parser.parse_args()

@@ -140,9 +140,14 @@
 <script>
 const CLOUD_TERMS = 750;   // how many terms the cloud is asked to lay out
 const FILL = 0.8;          // share of the canvas the words are sized to cover
+const HOT = 1.5;           // a term is hot/faded when its share of the papers moves by this factor
 let drawId = 0;            // only the newest layout may write the counter
 const COLORS = { ICLR: "#7aa2f7", ICML: "#f7a072", NeurIPS: "#7ecf9a" };
-let meta, chart, current = null;
+// The static index, and everything the current area selection implies: which papers
+// it keeps, how many, and the terms used by them with their two labels.
+let data, keep, selected = 0, terms = [];
+let chart, current = null;
+const shards = {};   // conference-year -> the papers of that venue, fetched on first use
 const REAL_RANDOM = Math.random;   // captured once: the cloud is redrawn on every filter change
 const picked = new Set();   // empty until the user chooses: no cloud before that
 // The subareas kept, as "Area>Subarea".  Picking an area turns all of its subareas on,
@@ -165,33 +170,90 @@ function seeded(a) {
   };
 }
 
-// The area query, omitted when everything is selected -- the server then skips the
-// filter altogether.  Only the areas whose subareas are actually narrowed are sent:
-// an area named in no key keeps all of its papers.
-function areaQuery() {
-  let query = picked.size === meta.areas.length
-    ? "" : "&areas=" + encodeURIComponent([...picked].join("|"));
-  const narrowed = meta.areas.filter(a => picked.has(a.name)).flatMap(a => {
-    const on = subKeys(a).filter(k => subs.has(k));
-    return on.length === a.subareas.length ? [] : on;
-  });
-  if (narrowed.length) query += "&subs=" + encodeURIComponent(narrowed.join("|"));
-  return query;
+// Papers per (conference, year) are counted into a flat grid; these read one year of it.
+const at = (counts, ci, j) => counts[ci * data.years.length + j];
+const total = (counts, j) => data.confs.reduce((n, c, ci) => n + at(counts, ci, j), 0);
+const some = (counts, j) => data.confs.some((c, ci) => at(counts, ci, j));
+const all = (counts, j) => data.confs.every((c, ci) => at(counts, ci, j));
+
+// hot / stable / faded, from a term's share of each year's papers.
+//
+// Shares, not counts: the conferences grew from 4.4k to 13k papers a year, so raw
+// counts rise for almost every term.  The first two years are compared against the
+// last two, which smooths the single-year noise.  A selection with no complete year
+// behind it -- a subarea only 2026 has used, say -- has nothing to compare and reads
+// as stable.
+function trend(rates) {
+  if (!rates.length) return "stable";
+  const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const early = mean(rates.slice(0, 2)), late = mean(rates.slice(-2));
+  if (late >= HOT * early) return "hot";
+  if (early >= HOT * late) return "faded";
+  return "stable";
+}
+
+// ubiquitous / niche: is the term used at every venue, or only at some?  Judged per
+// year over the years the term actually appears in, so a term that is merely young is
+// not called niche for the years before it existed.
+function reach(cells, full) {
+  const live = full.filter(j => some(cells, j));
+  return 2 * live.filter(j => all(cells, j)).length >= live.length ? "ubiquitous" : "niche";
+}
+
+// Which papers the area chips keep.  A paper's (area, subarea) pair is the only thing
+// the filters look at, so one lookup per paper decides it.
+function membership() {
+  const allowed = data.pairs.map(key => picked.has(key.split(SUB)[0]) && subs.has(key));
+  return Uint8Array.from(data.papers.pair, id => allowed[id] ? 1 : 0);
+}
+
+// Counts, trend and reach are all recomputed over the chosen areas, so the cloud, the
+// plot and the paper list describe the same papers.  2.7k terms over 45k papers is
+// little enough to redo on every click, which is what lets the page be static files.
+function recompute() {
+  keep = membership();
+  const P = data.papers, ny = data.years.length;
+  const venues = new Int32Array(data.confs.length * ny);
+  selected = 0;
+  for (let i = 0; i < keep.length; i++) {
+    if (!keep[i]) continue;
+    selected++;
+    venues[P.conf[i] * ny + P.year[i]]++;
+  }
+  // Both labels are only read over the years every venue has published in.  The early
+  // years carry no primary area, so an area filter leaves them empty: trends are read
+  // over the years the selection has papers in, and reach only over the years it has
+  // papers at every venue.
+  const rated = data.years.map((y, j) => j).filter(j => data.confs.every((c, ci) => data.published[ci][j]));
+  const years = rated.filter(j => total(venues, j));
+  const full = years.filter(j => all(venues, j));
+
+  const cells = new Int32Array(data.confs.length * ny);
+  terms = [];
+  for (const t of data.terms) {
+    cells.fill(0);
+    let count = 0;
+    for (const i of t.papers) if (keep[i]) { cells[P.conf[i] * ny + P.year[i]]++; count++; }
+    if (!count) continue;
+    const rates = years.map(j => total(cells, j) / total(venues, j));
+    terms.push({ ...t, count, trend: trend(rates), reach: reach(cells, full) });
+  }
+  terms.sort((a, b) => b.count - a.count || (a.key < b.key ? -1 : 1));
 }
 
 async function start() {
-  meta = await (await fetch("/api/terms")).json();
-  const all = document.createElement("button");
-  all.className = "chip";
-  all.textContent = "All";
-  all.onclick = () => {
-    const none = picked.size === meta.areas.length;
-    meta.areas.forEach(a => setArea(a, !none));
+  data = await (await fetch("./data/index.json")).json();
+  const allChip = document.createElement("button");
+  allChip.className = "chip";
+  allChip.textContent = "All";
+  allChip.onclick = () => {
+    const none = picked.size === data.areas.length;
+    data.areas.forEach(a => setArea(a, !none));
     refresh();
   };
   const box = document.getElementById("areas");
-  box.append(all);
-  for (const area of meta.areas) {
+  box.append(allChip);
+  for (const area of data.areas) {
     const chip = document.createElement("button");
     chip.className = "chip";
     chip.innerHTML = `${escapeHtml(area.name)}<span class="n">${area.count.toLocaleString()}</span>`;
@@ -201,10 +263,10 @@ async function start() {
     };
     box.append(chip);
   }
-  const subareas = meta.areas.reduce((n, a) => n + a.subareas.length, 0);
+  const subareas = data.areas.reduce((n, a) => n + a.subareas.length, 0);
   document.getElementById("area-note").textContent =
-    `${meta.areas.length} areas, ${subareas} subareas over `
-    + `${meta.papers.toLocaleString()} papers`;
+    `${data.areas.length} areas, ${subareas} subareas over `
+    + `${data.papers.pair.length.toLocaleString()} papers`;
 
   for (const [group, values] of Object.entries(GROUPS)) {
     for (const value of values) {
@@ -219,7 +281,7 @@ async function start() {
         else if (on[group].has(value)) on[group].delete(value);
         else on[group].add(value);
         if (!on[group].size) on[group] = new Set(values);
-        render();   // labels come with the terms, so no refetch is needed
+        render();   // every term already carries both labels, so nothing is recounted
       };
       document.getElementById(group).append(chip);
     }
@@ -251,7 +313,7 @@ function toggleSub(area, key) {
 function drawSubareas() {
   const box = document.getElementById("subareas");
   box.innerHTML = "";
-  for (const area of meta.areas.filter(a => picked.has(a.name))) {
+  for (const area of data.areas.filter(a => picked.has(a.name))) {
     const row = document.createElement("div");
     row.className = "row";
     const label = document.createElement("span");
@@ -273,38 +335,34 @@ function drawSubareas() {
   }
 }
 
-async function refresh() {
+function refresh() {
   [...document.querySelectorAll("#areas .chip")].forEach((chip, i) => {
     chip.classList.toggle("on",
-      i === 0 ? picked.size === meta.areas.length : picked.has(meta.areas[i - 1].name));
+      i === 0 ? picked.size === data.areas.length : picked.has(data.areas[i - 1].name));
   });
   drawSubareas();
 
   if (!picked.size) {
-    meta.terms = [];
+    terms = [];
     render();
     return clearTerm();
   }
 
-  const fresh = await (await fetch("/api/terms?_=1" + areaQuery())).json();
-  ({ terms: meta.terms, masks: meta.masks, papers: meta.selected } = fresh);
+  recompute();
   render();
   // Keep the plot in step with the new selection, or drop it if the term is gone.
-  const still = current && fresh.terms.find(t => t.key === current.key);
+  const still = current && terms.find(t => t.key === current.key);
   still ? select(still) : clearTerm();
 }
 
-// Papers using at least one of the terms the labels currently allow.  Each paper
-// arrives as the mask of the label pairs its own terms carry, so this is a sum over
-// the masks that overlap the selection -- the paper sets themselves would not add up.
-function papersShown() {
-  let wanted = 0;
-  meta.classes.forEach((pair, i) => {
-    const [trend, reach] = pair.split(" ");
-    if (on.trend.has(trend) && on.reach.has(reach)) wanted |= 1 << i;
-  });
-  return Object.entries(meta.masks)
-    .reduce((n, [mask, papers]) => n + (Number(mask) & wanted ? papers : 0), 0);
+// Papers using at least one of the terms the labels currently allow.  The terms' paper
+// sets overlap, so the papers are marked off rather than added up.
+function papersShown(matching) {
+  const seen = new Uint8Array(keep.length);
+  let n = 0;
+  for (const t of matching)
+    for (const i of t.papers) if (keep[i] && !seen[i]) { seen[i] = 1; n++; }
+  return n;
 }
 
 // Apply the label filters and redraw everything downstream of them.
@@ -314,7 +372,7 @@ function render() {
     // up to the size of the current selection.
     const other = group === "trend" ? "reach" : "trend";
     const counts = {};
-    for (const t of meta.terms)
+    for (const t of terms)
       if (on[other].has(t[other])) counts[t[group]] = (counts[t[group]] || 0) + 1;
     [...document.getElementById(group).children].forEach((chip, i) => {
       chip.classList.toggle("on", on[group].has(values[i]));
@@ -322,7 +380,7 @@ function render() {
     });
   }
 
-  const matching = meta.terms.filter(t => on.trend.has(t.trend) && on.reach.has(t.reach));
+  const matching = terms.filter(t => on.trend.has(t.trend) && on.reach.has(t.reach));
   const shown = matching.slice(0, CLOUD_TERMS);
   // Filled in properly once the layout has run: it drops whatever does not fit, so
   // the real number is only known then.
@@ -333,10 +391,10 @@ function render() {
     matching.map(t => `<option value="${escapeHtml(t.term)}">`).join("");
 
   document.getElementById("stats").textContent = picked.size
-    ? `${matching.length.toLocaleString()} terms, used by ${papersShown().toLocaleString()} ` +
-      `of the ${meta.selected.toLocaleString()} papers in ` +
+    ? `${matching.length.toLocaleString()} terms, used by ${papersShown(matching).toLocaleString()} ` +
+      `of the ${selected.toLocaleString()} papers in ` +
       `${picked.size} area${picked.size === 1 ? "" : "s"}`
-    : `${meta.confs.join(", ")} ${meta.years[0]}–${meta.years.at(-1)}`;
+    : `${data.confs.join(", ")} ${data.years[0]}–${data.years.at(-1)}`;
 
   const cloud = document.getElementById("cloud");
   const empty = document.getElementById("cloud-empty");
@@ -373,7 +431,7 @@ function drawCloud(shown, matching) {
   const ink = shown.reduce((sum, t) => sum + t.count * t.term.length, 0);
   const scale = Math.sqrt(FILL * canvas.width * canvas.height / (0.55 * ink));
 
-  Math.random = seeded(meta.seed);
+  Math.random = seeded(data.seed);
   // wordcloud2 skips a word it cannot place, so the counter is tallied from the
   // words it reports as drawn.  Redraws overlap, so a finished layout writes the
   // counter only if it is still the newest one.
@@ -408,7 +466,17 @@ function drawCloud(shown, matching) {
   });
 }
 
-async function select(term) {
+// Papers per (conference, year) for one term -- the line plot.  null, not 0, for a
+// year the venue has not published: the line breaks there instead of diving to the axis.
+function series(term) {
+  const P = data.papers, ny = data.years.length;
+  const counts = new Int32Array(data.confs.length * ny);
+  for (const i of term.papers) if (keep[i]) counts[P.conf[i] * ny + P.year[i]]++;
+  return data.confs.map((conf, ci) =>
+    data.years.map((y, j) => data.published[ci][j] ? at(counts, ci, j) : null));
+}
+
+function select(term) {
   current = term;
   document.getElementById("term-title").textContent =
     `${term.term} — ${term.count.toLocaleString()} papers · ${term.trend} · ${term.reach}`;
@@ -418,10 +486,9 @@ async function select(term) {
   document.getElementById("papers-title").classList.add("muted");
   document.getElementById("papers-hint").textContent = "Click a point on the graph above.";
 
-  const series = await (await fetch(
-    `/api/series?key=${encodeURIComponent(term.key)}${areaQuery()}`)).json();
-  const datasets = meta.confs.map(conf => ({
-    label: conf, data: series[conf],
+  const lines = series(term);
+  const datasets = data.confs.map((conf, ci) => ({
+    label: conf, data: lines[ci],
     borderColor: COLORS[conf], backgroundColor: COLORS[conf],
     tension: 0.25, pointRadius: 5, pointHoverRadius: 7,
   }));
@@ -429,11 +496,11 @@ async function select(term) {
   if (chart) chart.destroy();
   chart = new Chart(document.getElementById("chart"), {
     type: "line",
-    data: { labels: meta.years, datasets },
+    data: { labels: data.years, datasets },
     options: {
       maintainAspectRatio: false,
       onClick: (event, hits) => {
-        if (hits.length) listPapers(datasets[hits[0].datasetIndex].label, meta.years[hits[0].index]);
+        if (hits.length) listPapers(datasets[hits[0].datasetIndex].label, data.years[hits[0].index]);
       },
       onHover: (event, hits) => {
         event.native.target.style.cursor = hits.length ? "pointer" : "default";
@@ -448,10 +515,17 @@ async function select(term) {
   });
 }
 
+// The papers behind one point of the line plot.  Titles and authors live in one file
+// per conference-year, so a click loads that venue once and keeps it.
 async function listPapers(conf, year) {
-  const url = `/api/papers?key=${encodeURIComponent(current.key)}`
-            + `&conf=${conf}&year=${year}${areaQuery()}`;
-  const papers = await (await fetch(url)).json();
+  const name = `${conf}-${year}`;
+  shards[name] ??= fetch(`./data/papers/${name}.json`).then(r => r.json());
+  const shard = await shards[name];
+  const P = data.papers, ci = data.confs.indexOf(conf), yi = data.years.indexOf(year);
+  const papers = current.papers
+    .filter(i => keep[i] && P.conf[i] === ci && P.year[i] === yi)
+    .map(i => shard[i]);
+  papers.sort((a, b) => a.title < b.title ? -1 : a.title > b.title ? 1 : 0);
   document.getElementById("papers-title").textContent =
     `${current.term} — ${conf} ${year}`;
   document.getElementById("papers-title").classList.remove("muted");
@@ -469,7 +543,7 @@ function escapeHtml(s) {
 }
 
 document.getElementById("search").addEventListener("change", event => {
-  const match = meta.terms.find(t => t.term === event.target.value);
+  const match = terms.find(t => t.term === event.target.value);
   if (match) select(match);
 });
 

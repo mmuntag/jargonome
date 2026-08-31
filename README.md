@@ -3,8 +3,8 @@
 Which ideas the machine learning community actually talked about, 2021&ndash;2026.
 
 `mlconcepts` downloads every accepted paper from ICLR, ICML and NeurIPS across those
-six years, mines the technical vocabulary out of the titles and abstracts, and serves
-a small site for exploring how each term rose or fell.
+six years, mines the technical vocabulary out of the titles and abstracts, and builds
+a static site for exploring how each term rose or fell.
 
 - pick one or more **primary areas**, and narrow any of them to a few of its
   **subareas** &mdash; everything below is built from those papers;
@@ -16,8 +16,9 @@ a small site for exploring how each term rose or fell.
 
 ## Requirements
 
-Python &ge; 3.10. Nothing else &mdash; the pipeline and the server use only the standard
-library, and the two front-end libraries (wordcloud2.js, Chart.js) come from a CDN.
+Python &ge; 3.10 to build the data. Nothing else &mdash; the pipeline uses only the
+standard library, `web/` is plain HTML and JavaScript with no build step, and the two
+front-end libraries (wordcloud2.js, Chart.js) come from a CDN.
 
 ## Install
 
@@ -32,14 +33,34 @@ There are no packages to install; `requirements.txt` is empty by design.
 
 ```sh
 python mlconcepts.py fetch    # download paper metadata  (~78 MB, a few minutes)
-python mlconcepts.py build    # extract terms and index  (~2 minutes)
-python mlconcepts.py serve    # http://localhost:8000
+python mlconcepts.py build    # extract terms, write web/data  (~3 minutes)
+python mlconcepts.py serve    # preview web/ at http://localhost:8000
 ```
 
 `fetch` skips conference-years it already has; `--force` re-downloads them, which a
 cache written before the subarea was added needs once. It also skips a year the venue
 has put up but not filled &mdash; see below &mdash; so re-running it is how the corpus
-picks up a conference once its list is complete. `serve` takes `--port`.
+picks up a conference once its list is complete. `serve` is a plain static file server
+over `web/` &mdash; nothing but a preview of what gets published &mdash; and takes `--port`.
+
+## Publishing
+
+`web/` is a static directory: one HTML file, one JSON index and one file of papers per
+conference-year, all loaded over relative paths. Anything that serves files can host it.
+`.github/workflows/pages.yml` deploys the directory to GitHub Pages on every push to
+`master`, once *Settings &rarr; Pages &rarr; Source* is set to `GitHub Actions`.
+
+```
+web/index.html            the page
+web/data/index.json       areas, per-paper (area, conference, year), term postings
+web/data/papers/*.json    titles, authors and links, one file per conference-year
+```
+
+There is no API: `build` writes what the page needs, and the area filters, both labels,
+the term counts, the cloud, the plot and the paper lists are all computed in the browser.
+2.7k terms over 45k papers is little enough to redo on every click. The index is 2.5 MB
+(825 KB gzipped) and is fetched once at load; the paper files are 11 MB gzipped in total
+and are fetched one conference-year at a time, on the click that needs one.
 
 ## Where the data comes from
 
@@ -72,10 +93,9 @@ and the filter offers both levels. Nothing appears until at least one area is ch
 `All` selects every area, which is the same as no filter at all. Each chosen area then
 gets a row of its subareas, following the same rule as the label filters below: with
 every subarea on, the area is not narrowed at all, so the first click keeps just the
-one clicked and turning the last one off goes back to all of them. Only the areas you
-actually narrowed are sent to the server; the rest keep all of their papers. Term
-counts, the trend and reach labels, the plot and the paper list are all recomputed over
-the selection, so the panels always describe the same set of papers.
+one clicked and turning the last one off goes back to all of them. Term counts, the
+trend and reach labels, the plot and the paper list are all recomputed over the
+selection, so the panels always describe the same set of papers.
 
 The corpus has **11 areas and 133 subareas**. Three wrinkles in the published data are
 smoothed over in `data/loaders.py`:
@@ -111,7 +131,7 @@ vocabulary and "all on" is the same as no filter: clicking a label keeps only it
 terms, clicking it again drops the filter, and a group is never left empty. Each
 label's count is taken under the other group's filter, so the counts in a row always
 add up to the terms currently in the cloud's pool. Both labels are read off the term's
-paper counts per conference and year &mdash; `trend()` and `reach()` in `mlconcepts.py` are
+paper counts per conference and year &mdash; `trend()` and `reach()` in `web/index.html` are
 the whole definition &mdash; and both are recomputed over the chosen areas, like the
 counts themselves.
 
@@ -140,10 +160,10 @@ middle number is the papers in the selection using at least one term the labels 
 (with every label on, the gap to the last number is the papers carrying no extracted
 term at all).
 
-Paper sets overlap and so cannot be added up, so each paper is sent as a six-bit mask
-of the label pairs its own terms carry, and the page sums the masks that overlap the
-selection. The area and subarea chips keep their plain paper counts: they are the
-input you pick from, and a term's labels are only defined once a selection exists.
+Paper sets overlap and so cannot be added up: the page holds the papers behind every
+term, so it marks them off instead. The area and subarea chips keep their plain paper
+counts: they are the input you pick from, and a term's labels are only defined once a
+selection exists.
 
 Years the selection has no papers in are skipped, and reach ignores years where the
 selection is missing a venue &mdash; without that, the missing early-year areas above
@@ -216,9 +236,10 @@ autoencoder` &rarr; VAE, `multilayer perceptron` &rarr; MLP.
 mlconcepts.py       fetch / build / serve
 terms.py            term and acronym extraction
 data/loaders.py     download and normalize paper metadata
-data/cache/         raw per-conference-year metadata   (gitignored)
-data/index/         terms and papers used by the site  (gitignored)
-web/index.html      the site
+data/cache/         raw per-conference-year metadata  (gitignored)
+web/index.html      the site, filtering and all
+web/data/           what build writes for it: the index and the paper files
+.github/workflows/  publishes web/ to GitHub Pages
 ```
 
 ## The word cloud
@@ -245,6 +266,11 @@ rather cite it than just copy it.
 abstracts and author lists from the conference sites into `data/cache/`, which is
 gitignored and never redistributed here; those records remain subject to the ICLR, ICML,
 NeurIPS and OpenReview terms. The repo ships the fetcher, not the corpus.
+
+`web/data/` is the exception to that, by necessity: a static site carries its data with
+it, so publishing one means committing the titles, author lists and links it shows (the
+abstracts stay out &mdash; only the mined terms survive them). Building in CI instead of
+committing `web/data/` is the alternative if that is not wanted.
 
 `synonyms.txt` is checked in and holds terms mined from the abstracts. Isolated
 one-to-three word phrases carry no copyright of their own &mdash; whole abstracts do, so
