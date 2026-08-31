@@ -1,4 +1,4 @@
-"""mlconcepts -- which ideas the ML community talked about, 2021-2025.
+"""mlconcepts -- which ideas the ML community talked about, 2021-2026.
 
     python mlconcepts.py fetch    download ICLR/ICML/NeurIPS paper metadata
     python mlconcepts.py build    extract terms, synonyms and the paper index
@@ -26,6 +26,7 @@ INDEX = ROOT / "data" / "index"
 SYNONYMS = ROOT / "synonyms.txt"
 SUGGESTED = ROOT / "synonyms_suggested.txt"
 
+SUB = ">"  # joins an area and one of its subareas into a single filter key
 HOT = 1.5  # a term is hot/faded when its share of the papers moves by this factor
 # The six label pairs a term can carry, as bit positions: each paper is sent as the
 # mask of the pairs its terms fall into, which is all the page needs to count the
@@ -39,8 +40,12 @@ def trend(rates):
 
     Shares, not counts: the conferences grew from 4.4k to 13k papers a year, so
     raw counts rise for almost every term.  The first two years are compared
-    against the last two, which smooths the single-year noise.
+    against the last two, which smooths the single-year noise.  A selection with
+    no complete year behind it -- a subarea only 2026 has used, say -- has nothing
+    to compare and reads as stable.
     """
+    if not rates:
+        return "stable"
     early = sum(rates[:2]) / len(rates[:2])
     late = sum(rates[-2:]) / len(rates[-2:])
     if late >= HOT * early:
@@ -143,7 +148,11 @@ def build():
     (INDEX / "papers.json").write_text(
         json.dumps(
             [
-                {k: p[k] for k in ("title", "authors", "url", "area", "conf", "year")}
+                {
+                    k: p[k]
+                    for k in ("title", "authors", "url", "area", "subarea",
+                              "conf", "year")
+                }
                 for p in papers
             ]
         )
@@ -169,13 +178,11 @@ class Handler(BaseHTTPRequestHandler):
             venues = Counter(
                 (p["conf"], p["year"]) for p, k in zip(self.papers, keep) if k
             )
-            totals = {
-                y: sum(venues[c, y] for c in loaders.CONFS) for y in loaders.YEARS
-            }
+            totals = {y: sum(venues[c, y] for c in loaders.CONFS) for y in self.rated}
             # The early years carry no primary area, so an area filter leaves them
             # empty: trends are read over the years the selection has papers in,
             # and reach only over the years it has papers at every venue.
-            years = [y for y in loaders.YEARS if totals[y]]
+            years = [y for y in self.rated if totals[y]]
             full = [y for y in years if all(venues[c, y] for c in loaders.CONFS)]
             found = []
             masks = [0] * len(self.papers)
@@ -204,7 +211,7 @@ class Handler(BaseHTTPRequestHandler):
                 {
                     "seed": SEED,
                     "confs": loaders.CONFS,
-                    "years": loaders.YEARS,
+                    "years": self.years,
                     "areas": self.areas,
                     "papers": sum(keep),
                     "classes": CLASSES,
@@ -220,9 +227,12 @@ class Handler(BaseHTTPRequestHandler):
             for i in self.by_key[query["key"]]["papers"]:
                 p = self.papers[i]
                 counts[f"{p['conf']} {p['year']}"] += keep[i]
+            # null, not 0, for a year the venue has not published: the line breaks
+            # there instead of diving to the axis.
             return self._json(
                 {
-                    conf: [counts[f"{conf} {y}"] for y in loaders.YEARS]
+                    conf: [counts[f"{conf} {y}"] if (conf, y) in self.published
+                           else None for y in self.years]
                     for conf in loaders.CONFS
                 }
             )
@@ -241,11 +251,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def _selected(self, query):
-        """Per-paper 0/1 membership of the requested areas; no `areas` means all."""
-        if "areas" not in query:
-            return [1] * len(self.papers)
-        chosen = set(query["areas"].split("|"))
-        return [int(p["area"] in chosen) for p in self.papers]
+        """Per-paper 0/1 membership of the request.
+
+        No `areas` means every area; an area named in no `subs` key keeps all of its
+        subareas, so the page only has to send the areas it actually narrowed.
+        """
+        areas = set(query.get("areas", "").split("|"))
+        subs = set(query.get("subs", "").split("|"))
+        narrowed = {key.split(SUB)[0] for key in subs if key}
+        return [
+            int(("areas" not in query or p["area"] in areas)
+                and (p["area"] not in narrowed
+                     or f"{p['area']}{SUB}{p['subarea']}" in subs))
+            for p in self.papers
+        ]
 
     def _json(self, payload):
         self._send(json.dumps(payload).encode(), "application/json")
@@ -265,16 +284,32 @@ def serve(port):
     Handler.terms = json.loads((INDEX / "terms.json").read_text())
     Handler.papers = json.loads((INDEX / "papers.json").read_text())
     Handler.by_key = {t["key"]: t for t in Handler.terms}
-    counts = Counter(p["area"] for p in Handler.papers)
-    # Biggest area first; the papers whose venue published no area go last.
-    Handler.areas = [
-        {"name": a, "count": n}
-        for a, n in sorted(
-            counts.items(), key=lambda kv: (kv[0] == loaders.UNSPECIFIED, -kv[1], kv[0])
-        )
-    ]
+    Handler.years = sorted({p["year"] for p in Handler.papers})
+    Handler.published = {(p["conf"], p["year"]) for p in Handler.papers}
+    # A term's share of a year is only comparable where every venue has published:
+    # 2026 is ICLR alone so far, so its papers count in the cloud, the plot and the
+    # lists, but the hot/faded reading stops at the last year all three are in.
+    Handler.rated = [y for y in Handler.years
+                     if all((c, y) in Handler.published for c in loaders.CONFS)]
+    counts = Counter((p["area"], p["subarea"]) for p in Handler.papers)
+    grouped = defaultdict(list)
+    for (area, sub), n in counts.items():
+        grouped[area].append({"name": sub, "count": n})
+    # Biggest first, at both levels; whatever the venue left unlabelled goes last.
+    rank = lambda e: (e["name"] == loaders.UNSPECIFIED, -e["count"], e["name"])
+    Handler.areas = sorted(
+        (
+            {
+                "name": area,
+                "count": sum(s["count"] for s in subs),
+                "subareas": sorted(subs, key=rank),
+            }
+            for area, subs in grouped.items()
+        ),
+        key=rank,
+    )
     print(f"{len(Handler.terms)} terms over {len(Handler.papers)} papers")
-    print(f"{len(Handler.areas)} primary areas")
+    print(f"{len(Handler.areas)} primary areas, {len(counts)} subareas")
     print(f"http://localhost:{port}")
     HTTPServer(("127.0.0.1", port), Handler).serve_forever()
 

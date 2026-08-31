@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ML Concepts 2021-2025</title>
+<title>ML Concepts 2021-2026</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/wordcloud2.js/1.2.2/wordcloud2.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
@@ -33,6 +33,10 @@
   #areas, .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
   .row .label { color: var(--dim); font-size: 13px; width: 52px; flex: none; }
+  #subareas { margin-top: 4px; }
+  #subareas .row { align-items: baseline; }
+  #subareas .label { width: 190px; color: var(--ink); font-size: 13px; font-weight: 600; }
+  #subareas .chip { padding: 4px 10px; font-size: 12px; }
   .count { color: var(--dim); font-size: 13px; white-space: nowrap; }
   .count b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
   .chip {
@@ -55,7 +59,7 @@
 </head>
 <body>
 <header>
-  <h1>ML Concepts <span class="muted">2021&ndash;2025</span></h1>
+  <h1>ML Concepts <span class="muted">2021&ndash;2026</span></h1>
   <div class="sub" id="stats">loading&hellip;</div>
 </header>
 
@@ -63,8 +67,10 @@
   <section>
     <div class="head">
       <div>
-        <h2>Primary area</h2>
-        <div class="hint">Pick one or more areas &mdash; the cloud is built from those papers only.</div>
+        <h2>Primary area and subarea</h2>
+        <div class="hint">Pick one or more areas &mdash; the cloud is built from those papers only.
+          Each area then lists its subareas: click one to keep just it, click it again to
+          drop the filter, and an area with all of its subareas on is not filtered at all.</div>
         <div class="hint">The venues only began publishing areas partway through: 2021&ndash;2022
           and ICLR/ICML 2023 have none, so those papers sit under <em>Unspecified</em>.
           Expect an empty run of early years in any filtered plot.</div>
@@ -72,6 +78,7 @@
       <div class="hint" id="area-note"></div>
     </div>
     <div id="areas"></div>
+    <div id="subareas"></div>
   </section>
 
   <section>
@@ -85,6 +92,10 @@
           grew or shrank by 1.5&times; from the first two years to the last two &mdash;
           otherwise <em>stable</em>.  <em>Ubiquitous</em>: all three conferences use it
           in at least half the years it appears in &mdash; otherwise <em>niche</em>.</div>
+        <div class="hint">2026 is ICLR alone so far &mdash; ICML has published only part
+          of its list and NeurIPS none of it. Those papers count in the cloud, the plot
+          and the lists, but both labels are read over the years all three venues are in,
+          so they stop at 2025.</div>
       </div>
     </div>
     <div class="row"><span class="label">Trend</span><div class="chips" id="trend"></div></div>
@@ -134,6 +145,11 @@ const COLORS = { ICLR: "#7aa2f7", ICML: "#f7a072", NeurIPS: "#7ecf9a" };
 let meta, chart, current = null;
 const REAL_RANDOM = Math.random;   // captured once: the cloud is redrawn on every filter change
 const picked = new Set();   // empty until the user chooses: no cloud before that
+// The subareas kept, as "Area>Subarea".  Picking an area turns all of its subareas on,
+// which -- like the label groups below -- is the same as not filtering it at all.
+const SUB = ">";
+const subs = new Set();
+const subKeys = area => area.subareas.map(s => area.name + SUB + s.name);
 // The two label filters.  Every term carries one value from each group, so the
 // groups partition the terms and "all on" is the same as no filter at all.
 const GROUPS = { trend: ["hot", "stable", "faded"], reach: ["ubiquitous", "niche"] };
@@ -149,11 +165,18 @@ function seeded(a) {
   };
 }
 
-// The areas query, omitted when everything is selected -- the server then skips
-// the filter altogether.
+// The area query, omitted when everything is selected -- the server then skips the
+// filter altogether.  Only the areas whose subareas are actually narrowed are sent:
+// an area named in no key keeps all of its papers.
 function areaQuery() {
-  if (picked.size === meta.areas.length) return "";
-  return "&areas=" + encodeURIComponent([...picked].join("|"));
+  let query = picked.size === meta.areas.length
+    ? "" : "&areas=" + encodeURIComponent([...picked].join("|"));
+  const narrowed = meta.areas.filter(a => picked.has(a.name)).flatMap(a => {
+    const on = subKeys(a).filter(k => subs.has(k));
+    return on.length === a.subareas.length ? [] : on;
+  });
+  if (narrowed.length) query += "&subs=" + encodeURIComponent(narrowed.join("|"));
+  return query;
 }
 
 async function start() {
@@ -162,8 +185,8 @@ async function start() {
   all.className = "chip";
   all.textContent = "All";
   all.onclick = () => {
-    picked.size === meta.areas.length ? picked.clear()
-                                      : meta.areas.forEach(a => picked.add(a.name));
+    const none = picked.size === meta.areas.length;
+    meta.areas.forEach(a => setArea(a, !none));
     refresh();
   };
   const box = document.getElementById("areas");
@@ -173,13 +196,15 @@ async function start() {
     chip.className = "chip";
     chip.innerHTML = `${escapeHtml(area.name)}<span class="n">${area.count.toLocaleString()}</span>`;
     chip.onclick = () => {
-      picked.has(area.name) ? picked.delete(area.name) : picked.add(area.name);
+      setArea(area, !picked.has(area.name));
       refresh();
     };
     box.append(chip);
   }
+  const subareas = meta.areas.reduce((n, a) => n + a.subareas.length, 0);
   document.getElementById("area-note").textContent =
-    `${meta.areas.length} areas over ${meta.papers.toLocaleString()} papers`;
+    `${meta.areas.length} areas, ${subareas} subareas over `
+    + `${meta.papers.toLocaleString()} papers`;
 
   for (const [group, values] of Object.entries(GROUPS)) {
     for (const value of values) {
@@ -202,11 +227,58 @@ async function start() {
   refresh();
 }
 
+// Selecting an area brings in all of its subareas; deselecting takes them with it.
+function setArea(area, on) {
+  on ? picked.add(area.name) : picked.delete(area.name);
+  subKeys(area).forEach(k => on ? subs.add(k) : subs.delete(k));
+}
+
+// Same idiom as the label groups below: with every subarea on, an area is not filtered
+// at all, so the first click keeps just the one clicked, and turning the last one off
+// goes back to all of them.
+function toggleSub(area, key) {
+  const keys = subKeys(area);
+  if (keys.every(k => subs.has(k))) {
+    keys.forEach(k => subs.delete(k));
+    subs.add(key);
+  } else if (subs.has(key)) subs.delete(key);
+  else subs.add(key);
+  if (!keys.some(k => subs.has(k))) keys.forEach(k => subs.add(k));
+  refresh();
+}
+
+// One row of subarea chips per picked area.
+function drawSubareas() {
+  const box = document.getElementById("subareas");
+  box.innerHTML = "";
+  for (const area of meta.areas.filter(a => picked.has(a.name))) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const label = document.createElement("span");
+    label.className = "label";
+    label.textContent = area.name;
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    for (const sub of area.subareas) {
+      const key = area.name + SUB + sub.name;
+      const chip = document.createElement("button");
+      chip.className = subs.has(key) ? "chip on" : "chip";
+      chip.innerHTML =
+        `${escapeHtml(sub.name)}<span class="n">${sub.count.toLocaleString()}</span>`;
+      chip.onclick = () => toggleSub(area, key);
+      chips.append(chip);
+    }
+    row.append(label, chips);
+    box.append(row);
+  }
+}
+
 async function refresh() {
   [...document.querySelectorAll("#areas .chip")].forEach((chip, i) => {
     chip.classList.toggle("on",
       i === 0 ? picked.size === meta.areas.length : picked.has(meta.areas[i - 1].name));
   });
+  drawSubareas();
 
   if (!picked.size) {
     meta.terms = [];

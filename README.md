@@ -1,12 +1,13 @@
 # mlconcepts
 
-Which ideas the machine learning community actually talked about, 2021&ndash;2025.
+Which ideas the machine learning community actually talked about, 2021&ndash;2026.
 
 `mlconcepts` downloads every accepted paper from ICLR, ICML and NeurIPS across those
-five years, mines the technical vocabulary out of the titles and abstracts, and serves
+six years, mines the technical vocabulary out of the titles and abstracts, and serves
 a small site for exploring how each term rose or fell.
 
-- pick one or more **primary areas** &mdash; everything below is built from those papers;
+- pick one or more **primary areas**, and narrow any of them to a few of its
+  **subareas** &mdash; everything below is built from those papers;
 - narrow the vocabulary by **trend** (hot / stable / faded) and **reach** (ubiquitous / niche);
 - a **word cloud** of the 750 largest terms and acronyms, sized by how many papers use
   each one, over a count of how many of the matching terms it actually drew;
@@ -30,13 +31,15 @@ There are no packages to install; `requirements.txt` is empty by design.
 ## Usage
 
 ```sh
-python mlconcepts.py fetch    # download paper metadata  (~65 MB, a few minutes)
+python mlconcepts.py fetch    # download paper metadata  (~78 MB, a few minutes)
 python mlconcepts.py build    # extract terms and index  (~2 minutes)
 python mlconcepts.py serve    # http://localhost:8000
 ```
 
-`fetch` skips conference-years it already has; `--force` re-downloads them. `serve`
-takes `--port`.
+`fetch` skips conference-years it already has; `--force` re-downloads them, which a
+cache written before the subarea was added needs once. It also skips a year the venue
+has put up but not filled &mdash; see below &mdash; so re-running it is how the corpus
+picks up a conference once its list is complete. `serve` takes `--port`.
 
 ## Where the data comes from
 
@@ -46,37 +49,60 @@ Each venue publishes its accepted papers as one JSON file per year on its own si
 https://{conf}.cc/static/virtual/data/{conf}-{year}-orals-posters.json
 ```
 
-One schema covers all 15 conference-years, with titles, abstracts, author lists and a
-link per paper (the OpenReview forum where the venue provides one, otherwise the
-paper's page on the conference site).
+One schema covers every conference-year, with titles, author lists and a link per paper
+(the OpenReview forum where the venue provides one, otherwise the paper's page on the
+conference site). Up to 2025 that file carries the abstracts inline; from 2026 they sit
+in a sibling `{conf}-{year}-abstracts.json` keyed by paper id, which `fetch` pulls and
+merges back in whenever the main file arrives without them.
 
 Every oral is listed a second time as a poster, so about 8% of the raw rows are the
 same paper twice; `load()` keeps one row per title per conference-year. The corpus is
-**39,186 papers** from 42,801 raw rows.
+**44,654 papers** from 48,492 raw rows.
 
-## Primary areas
+**A year appears on the site before its papers do.** As of this writing NeurIPS 2026
+serves an empty list and ICML 2026 only the first page of its 6,797 accepted papers, so
+`fetch` skips both: it takes a year only when the file holds the venue's whole list
+(`count` rows and no `next` page), and never caches a half-published one. 2026 is
+therefore ICLR alone, 5,468 papers.
+
+## Primary areas and subareas
 
 The venues tag each paper with a subject as `Area->Subarea` (NeurIPS 2023 uses `/`),
-and the filter groups papers by the top-level area. Nothing appears until at least one
-area is chosen; `All` selects every area, which is the same as no filter at all. Term
+and the filter offers both levels. Nothing appears until at least one area is chosen;
+`All` selects every area, which is the same as no filter at all. Each chosen area then
+gets a row of its subareas, following the same rule as the label filters below: with
+every subarea on, the area is not narrowed at all, so the first click keeps just the
+one clicked and turning the last one off goes back to all of them. Only the areas you
+actually narrowed are sent to the server; the rest keep all of their papers. Term
 counts, the trend and reach labels, the plot and the paper list are all recomputed over
 the selection, so the panels always describe the same set of papers.
 
-Two wrinkles in the published data are smoothed over in `data/loaders.py`:
+The corpus has **11 areas and 133 subareas**. Three wrinkles in the published data are
+smoothed over in `data/loaders.py`:
 
-- **NeurIPS 2024 published the subarea alone**, so its vision papers say
-  `Computer Vision` where every other year says `Applications->Computer Vision`. Its
-  labels are folded back onto the taxonomy the other fourteen conference-years share;
-  without that, `Applications` would show a hole in 2024.
+- **NeurIPS 2024 and 2025 publish a subarea as the top-level label**, so their vision
+  papers say `Computer Vision` (2024) or `Computer Vision->Vision Models & Multimodal`
+  (2025) where the other years say `Applications->Computer Vision`. `PROMOTED` folds
+  each such label back onto the `(area, subarea)` pair the rest of the corpus uses, and
+  drops the finer split after the arrow; without it, `Applications` would show a hole
+  in 2024.
 - **`Miscellaneous Aspects of Machine Learning` was renamed** `General Machine Learning`
-  in 2025; the two are merged.
+  in 2025; `RENAMES` merges the two.
+- **Subareas are respelled between years** &mdash; `Batch/Offline` and `Batch Offline`,
+  `Health / Medicine` and `Health`, an Oxford comma appearing in
+  `Accountability, Transparency, and Interpretability`. `SUBAREA_RENAMES` merges the
+  handful of pairs that are plainly the same subarea. Genuinely one-off subareas are
+  left alone, so a row like `Optimization` carries both the taxonomy the venues shared
+  until 2024 and the one NeurIPS 2025 replaced it with; the chip counts show which is
+  which.
 
 **The areas only go back so far.** ICLR, ICML and NeurIPS published no area at all for
-2021 and 2022, and neither ICLR nor ICML did for 2023 &mdash; 15,065 papers, 38% of the
-corpus. Those sit in a selectable `Unspecified` area. So any filtered plot reads zero
-for the early years, which is missing metadata rather than a real absence; the page says
-so above the filter. Filter on `All` (or include `Unspecified`) for a trend line that
-covers all five years.
+2021 and 2022, and neither ICLR nor ICML did for 2023, and ICLR left 778 of its 2026
+papers untagged &mdash; 15,843 papers, 36% of the corpus. Those sit in a selectable `Unspecified` area. Papers whose venue gave an area
+but no subarea sit in an `Unspecified` subarea of that area. So any filtered plot reads
+zero for the early years, which is missing metadata rather than a real absence; the page
+says so above the filter. Filter on `All` (or include `Unspecified`) for a trend line
+that covers all six years.
 
 ## Trend and reach
 
@@ -100,13 +126,13 @@ and `gradient descent` faded.
 **Reach** asks whether all three conferences use the term, counted per year and only
 over the years the term appears in at all &mdash; a term that is merely young is not
 called niche for the years before it existed. It is `ubiquitous` when at least half of
-those years have it at every venue, otherwise `niche`: 1,796 against 814 over the whole
+those years have it at every venue, otherwise `niche`: 1,749 against 932 over the whole
 corpus, and roughly the same 2:1 split inside each of the three trend classes, so the
 two labels really do measure different things. `Waymo Open Dataset` and `Text-to-SQL`
 are niche; `LLMs` and `lower bound` are not.
 
 Two counters read off the filters. Above the cloud, how many of the matching terms it
-drew (`750 of 2,610`) &mdash; the layout is asked for the 750 largest and skips
+drew (`750 of 2,681`) &mdash; the layout is asked for the 750 largest and skips
 anything it cannot place, so the number is tallied from what landed, not from what was
 asked for; in the header, the terms themselves and the papers
 behind them &mdash; `682 terms, used by 1,124 of the 2,031 papers in 1 area`, where the
@@ -116,12 +142,21 @@ term at all).
 
 Paper sets overlap and so cannot be added up, so each paper is sent as a six-bit mask
 of the label pairs its own terms carry, and the page sums the masks that overlap the
-selection. The area chips keep their plain per-area paper counts: they are the input
-you pick from, and a term's labels are only defined once a selection exists.
+selection. The area and subarea chips keep their plain paper counts: they are the
+input you pick from, and a term's labels are only defined once a selection exists.
 
 Years the selection has no papers in are skipped, and reach ignores years where the
 selection is missing a venue &mdash; without that, the missing early-year areas above
 would make every term in a filtered view look hot and niche at once.
+
+Both labels are read over the years **all three venues** have published, so they
+currently stop at 2025. A share of an ICLR-only 2026 is not the same measurement as a
+share of a full year: leaving it in the trend window would read every ICLR-flavoured
+term as hot and every NeurIPS-flavoured one as faded. The 2026 papers still count
+everywhere else &mdash; term sizes in the cloud, the plot, the paper lists. A selection
+with no complete year behind it at all, such as a subarea only 2026 has used, has
+nothing to compare and reads as `stable`. In the plot, a venue that has not published a
+year is sent as `null` rather than `0`, so its line stops instead of diving to the axis.
 
 ## How terms are found
 
