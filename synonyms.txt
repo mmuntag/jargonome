@@ -1,0 +1,869 @@
+# Acronyms defined in the abstracts, as `Expansion: ACRONYM, ...`.
+# Not applied automatically -- move rows into synonyms.txt to use them.
+neural networks: NN, NNs, NeRN
+language models: L3Ms, LM, LMs
+large language models: LLM, LLMS, LLMs
+reinforcement learning: RL, RORL
+machine learning: ML
+diffusion models: DM, DMs
+deep learning: DL
+generative models: GM, GMs
+deep neural networks: DNN, DNNs
+lower bound: LB
+gradient descent: GD
+natural language: NL
+Graph Neural Networks: GNN, GNNs
+learning algorithms: LAs
+upper bound: UEBO
+foundation models: FM, FMs
+computer vision: CV
+differential equations: DE, DEs
+contrastive learning: CL
+distribution shifts: DS
+Federated Learning: FL
+vision-language models: VLM, VLMs
+time series: TS
+stochastic gradient: SG, SGD
+pre-trained models: PTM, PTMs
+data augmentation: D2A, DA
+image generation: IG
+adversarial attacks: AA
+supervised learning: SL, SSL
+object detection: OD, OED
+self-supervised learning: SSL, Self-SL
+Monte Carlo: MC
+language modeling: LM
+point cloud: PC
+natural language processing: NLP
+Vision Transformers: ViT, ViTs
+policy optimization: PO
+stochastic gradient descent: SGD
+ground truth: GT
+in-context learning: ICL
+optimal transport: OT
+question answering: QA
+dynamical systems: DS
+differential privacy: DP
+adversarial training: ARAT, AT
+convolutional neural networks: CNN, CNNs
+knowledge distillation: KD
+continual learning: CL
+deep reinforcement learning: DRL
+differentially private: DP
+inductive bias: IB
+transfer learning: TL
+imitation learning: IL
+function approximation: FA
+Markov Decision Processes: MDP, MDPs
+variational inference: VI
+domain adaptation: DA
+Offline Reinforcement Learning: ORL
+target domain: TD
+mutual information: MI
+catastrophic forgetting: CF
+human feedback: HF
+reward model: RM, RMs
+learning rate: LR
+policy gradient: PG
+uncertainty quantification: UQ
+variational autoencoder: VAE, VAEs
+message passing: MP, MPs
+multi-agent reinforcement learning: MARL
+Gaussian process: GP
+network architectures: NAs
+artificial intelligence: AI
+autonomous driving: AD
+success rate: SR
+large models: LMs
+latent variables: LVs
+adversarial robustness: AR
+partial differential equations: PDE, PDEs
+policy learning: P4L
+Preference Optimization: PO, PRO
+adversarial examples: AE, AEs
+graph representation: GR
+activation functions: AFs
+multi-armed bandit: MAB, MABs
+few-shot learning: FSL
+scaling laws: SL
+recurrent neural networks: RNN, RNNs
+supervised fine-tuning: SFT
+world model: WMs
+active learning: AL
+inverse problems: IP, IPs
+graph learning: GL
+Bayesian optimization: BO, BayesOpt
+gradient flow: GF
+anomaly detection: AD
+Gaussian processes: GP, GPs
+Markov decision process: MDP, MDPs
+maximum likelihood: ML, ML-II, MLE
+Generative Adversarial Networks: GAN, GANs
+Neural Tangent Kernel: NTK, NTKs
+knowledge transfer: KT
+Gaussian Splatting: GS
+adversarial perturbations: APs
+ordinary differential equations: ODE, ODEs
+convolutional networks: CNN, CNNs, ConvNets
+semi-supervised learning: SSL
+deep generative models: DGMs
+multimodal models: MLMMs
+source domain: SD
+flow matching: FM
+time series forecasting: TSF
+uncertainty estimation: UE
+unsupervised learning: UL
+Stable Diffusion: SD
+knowledge graph: KG, KGs
+parameter-efficient fine-tuning: PEFT
+contextual bandits: CB
+normalizing flows: NF, NFs
+combinatorial optimization: CO
+stochastic optimization: SO
+multi-task learning: MTL
+conformal prediction: CP
+density estimation: DE
+treatment effect: TEs
+autoregressive models: ARMs
+instruction tuning: IT
+building blocks: BBs
+empirical risk minimization: ERM
+learning rates: LRs
+nearest neighbor: NN, NNs
+neural architecture search: NAS
+Wasserstein distance: WD
+distributionally robust: DR
+label noise: LLN
+Spiking Neural Networks: SNN, SNNs
+Direct Preference Optimization: DPO
+domain generalization: DG
+causal graph: CG
+Tree Search: TS
+decision boundary: DB
+Nash equilibrium: NE
+prediction error: PE
+sequential decision-making: SDM
+bilevel optimization: BLO, BO
+machine translation: MT
+positional encoding: PE, PEs
+stochastic differential equations: SDE, SDES, SDEs
+backdoor attacks: BAs
+Out-of-Distribution Detection: OOD, OoDD
+causal discovery: CD
+State Space Models: SSM, SSMs
+long-range dependencies: LRD
+Low-Rank Adaptation: LoRA, LoRAs
+test-time adaptation: TTA
+visual question answering: VQA
+Gaussian mixture: GM
+joint distribution: JD
+link prediction: LP
+partially observable: PO
+Diffusion Transformer: DiT, DiTs
+Large Vision-Language Models: LVLM, LVLMs, LVMs
+linear bandits: LB
+Neural Radiance Fields: NeRF, NeRFs
+attention heads: AHs
+policy evaluation: PE, PEV
+pre-trained language models: PLM, PLMs, PTLMs, PrLM
+recommender systems: RS, RSs, RecSys
+novel view synthesis: NVS
+variance reduction: VR
+Retrieval-Augmented Generation: RAG
+artificial neural networks: ANN, ANNs
+information bottleneck: IB
+model-based reinforcement learning: MBRL
+importance sampling: IS
+principal component: PCs
+feature extractor: FE
+neural operators: NO, NOs
+regret minimization: RM
+self-attention mechanism: SAM
+graph representation learning: GRL
+deep RL: DRL
+multi-agent systems: MAS, MASs
+confidence bound: CB
+latent diffusion models: LDM, LDMs
+latent variable models: LVMs
+energy-based models: EBM, EBMs
+image restoration: IR
+total variation: TV
+Diffusion Probabilistic Models: D3PMs, DPM, DPMs
+step size: SPS
+bi-level optimization: BLO, BO
+decision trees: DTs
+linear programming: LP
+score matching: SM
+confidence intervals: CI, CIs
+dynamic programming: D3P, DP
+optimal control: OC
+generative AI: GenAI
+linear function approximation: LFA
+mirror descent: MD
+receptive field: RF, RFs
+first-order methods: FOM, FOMs
+Thompson Sampling: TS
+Vision Language Models: VLM, VLMs
+graphical models: GMs
+Implicit Neural Representations: INR, INRs
+prompt tuning: PT
+sequence models: SM
+distributionally robust optimization: DRO
+average accuracy: AA
+Graph Transformers: GT, GTs
+Bayesian neural networks: BNN, BNNs
+machine unlearning: MU
+multi-layer perceptrons: MLP, MLPs
+posterior sampling: PS
+matrix factorization: MF
+unified model: UM
+weak supervision: WS
+directed acyclic graph: DAG, DAGs
+Langevin dynamics: LD
+medical imaging: MI
+feature selection: FS
+maximum likelihood estimation: MLE
+unsupervised domain adaptation: UDA
+mean squared error: MSE
+multivariate time series: MTS
+curriculum learning: CL
+prediction sets: PS
+fully connected: FC
+Gaussian mixture model: GMM, GMMs
+Large Multimodal Models: LMM, LMMs
+state-space models: SSM, SSMs
+value decomposition: VD
+dimensionality reduction: DR
+multi-objective optimization: MO, MOO
+recommendation systems: RS, RecSys
+attack success rate: ASR
+structural causal model: SCM, SCMs
+matrix multiplication: MM, MatMul
+next-token prediction: NTP
+experimental design: ED
+information retrieval: IR
+Multimodal LLMs: MLLM, MLLMs
+post-training quantization: PTQ
+small models: SLMs
+acquisition function: AF, AFs
+Graph Convolutional Networks: GCN, GCNs
+Markov games: MGs
+neural nets: NN, NNs
+off-policy evaluation: OPE
+standard training: ST
+Fourier transform: FT
+pretrained language models: PLMs, PTLM
+prompt learning: PL
+temporal difference: TD
+sequential decision making: SDM
+video diffusion models: V-DMs, VDMs
+classifier-free guidance: CFG
+influence functions: IF
+Inverse Reinforcement Learning: IRL
+principal component analysis: PCA, PPCA
+model-based RL: MBRL, MbRL
+random walk: RWs
+saddle points: SP
+conditional independence: CI
+hyperparameter optimization: HO, HPO
+linear program: LP, LPs
+low rank: LR
+graph convolution: GC
+molecular dynamics: MD
+Nash equilibria: NE, NEs
+combinatorial optimization problems: COPs
+membership inference: MI
+vision encoder: VE
+weight decay: WD
+average treatment effect: ATE, ATEs
+online convex optimization: OCO
+batch normalization: BN
+denoising diffusion models: DDM, DDMs
+incremental learning: IL
+multimodal learning: MML
+policy gradient methods: PGMs
+vector quantization: VQ
+game theory: GT
+natural language understanding: NLU
+upper confidence bound: UCB, UCBs
+behavior cloning: BC
+black-box optimization: BBO
+low-rank approximation: LRA
+value iteration: VI
+mechanistic interpretability: MI
+Physics-Informed Neural Networks: PINN, PINNs
+random features: RF, RFs
+diffusion processes: DPs
+embodied AI: E-AI, EAI
+full fine-tuning: FFT
+information gain: IG
+remote sensing: RS
+Sharpness-Aware Minimization: SAM
+weight matrix: WM
+identically distributed: IID
+singular value decomposition: SVD
+speculative decoding: SD, SPD, SPEED
+conditional diffusion model: CDM
+compositional generalization: CompGen
+maximum mean discrepancy: MMD, MMDs
+neural fields: NF, NeF, NeFs
+evidence lower bound: ELBO, ELBOs, ELBo
+science and engineering: SAE
+Sparse Autoencoders: SAE, SAEs
+prompt engineering: PE
+self-supervised representation learning: SSRL
+sparse training: ST
+decision tree: D3T, DT
+Neural Collapse: NC
+Neural ODEs: NODEs
+parameter sharing: PS
+constrained optimization problem: COP, COPs
+dataset distillation: DD
+discrete diffusion models: DDMs
+generalized linear models: GLM, GLMs
+image super-resolution: ISR
+few-shot classification: FSC
+group fairness: GF
+preference alignment: PA
+signal-to-noise ratio: SNR
+stochastic block model: SBM, SBMs, StSBM
+synthetic data generation: SDG
+boundary conditions: BCs
+experience replay: ER
+membership inference attacks: MIA, MIAs
+Shapley value: SV
+graph networks: GNs
+Lottery Ticket Hypothesis: LTH
+Masked Autoencoders: MAE, MAEs
+automatic speech recognition: ASR
+local training: LT
+object-centric representations: OCR
+stochastic approximation: SA
+stochastic processes: SPs
+Graph Contrastive Learning: GCL, GraphCL
+multilayer perceptrons: MLP, MLPs
+Safe Reinforcement Learning: SRL, SafeRL
+scene graph: SG
+distributed optimization: DO
+image understanding: IU
+linear probing: LP
+randomized smoothing: RS
+calibration error: CE
+kernel ridge regression: KRR
+magnetic resonance imaging: MRI
+diffusion-based generative models: DBGMs
+equivariant neural networks: ENNs
+gradient steps: GS
+Kullback-Leibler divergence: KL-Div, KLD
+molecular property prediction: MPP
+Personalized Federated Learning: PFL
+vision foundation models: VFM, VFMs
+visual representation learning: VRL
+protein language models: PLM, PLMs
+feed-forward network: FFN, FFNs
+human intelligence: HI
+intrinsic dimension: ID
+matrix completion: MC
+meta-reinforcement learning: Meta-RL
+model editing: ME
+multi-head attention: MHA
+multi-label classification: MLC
+Neural Processes: NPs
+Proximal Policy Optimization: PPO
+score-based generative models: SGM, SGMs
+zero-shot learning: ZSL
+autonomous vehicles: AVs
+diffusion policy: DP
+positional embeddings: PEs
+visual prompts: VPT
+automatic differentiation: AD
+autoregressive transformer: AT
+consistency regularization: CR
+stochastic convex optimization: SCO
+time series analysis: TSA
+adversarially trained: AT
+consistency models: CM, CMs
+min-max optimization: MMO
+random feature: RF
+random projections: RP
+residual networks: ResNets
+stochastic process: SP
+test-time scaling: TTS
+Decision Transformer: DT, DTs
+degrees of freedom: DOF
+doubly robust: DR
+evolutionary algorithms: EA, EAs
+gating mechanism: GM
+hidden state: HS
+intermediate representations: IR, IRs
+Pareto frontier: PF
+preference model: PMs
+random forests: RF, RFs
+score-based diffusion models: SBDM, SBDMs, SDMs
+unsupervised representation learning: URL
+causal representation learning: CRL
+Generative Flow Networks: GFNs, GFlowNet
+gradient ascent: GA
+layer normalization: LN
+long-term memory: LTM, LongMem
+mean field: MF
+Position Embedding: PE, PEs
+soft labels: SLs
+total variation distance: TVD
+diffusion-based models: DBMs, DM
+multi-agent RL: MARL
+Pareto front: PF
+Shapley values: SV
+attack success rates: ASR, ASRs
+false positive rate: FPR, FPR95
+intellectual property: IP, IPs
+tensor decomposition: TD, TDs
+accelerated gradient: AGD
+behavioral cloning: BC
+collaborative learning: CL
+deep ensembles: DE, DEs
+in-context examples: ICEs
+model-free reinforcement learning: MFRL, MfRL
+permutation invariance: PI
+persistent homology: PH
+Variational Auto-Encoders: VAE, VAEs
+Bayesian network: BN, BNs
+combinatorial problems: CPs
+counterfactual explanations: CE, CEs, CFEs
+data science: DS
+Language-Image Pre-training: LIP
+natural language generation: NLG
+off-policy learning: OPL
+electronic health records: EHR, EHRs
+first-order optimization: FOO
+masked image modeling: MIM
+negative sampling: NS
+Neural ODE: NODE
+rectified flow: RF, RFs, ReFlows, RectFlow
+Segment Anything Model: SAM, SAM2
+spectral clustering: SC
+Class-Incremental Learning: CIL
+decision maker: DM
+distribution matching: DM
+face recognition: FR
+knowledge base: KB
+Large Reasoning Models: LRMs
+prediction intervals: PI, PIs
+system identification: Sys-Id
+time-series forecasting: TSF
+coordinate descent: CD
+linear contextual bandits: LCB
+local differential privacy: LDP
+multi-view clustering: MVC, MvC
+overall accuracy: OA
+predictive coding: PC
+quantile regression: QR
+Statistical Query: SQ
+Transformer encoder: TE
+zeroth-order optimization: ZO, ZOO
+best arm identification: BAI
+Goal-Conditioned Reinforcement Learning: GCRL
+information maximization: IM, InfoMax
+length generalization: LG
+maximum entropy: Max-Ent, MaxEnt
+projected gradient descent: PGD
+variational inequalities: VI, VIs
+artificial general intelligence: AGI
+conditional generative model: CGM
+exponential moving average: EMA
+nearest neighbor search: NNS
+piecewise linear: PWL
+random matrix theory: RMT
+compressed sensing: CS
+episodic memory: EM
+foundational models: FMs
+graph isomorphism: GI
+graph machine learning: GML
+graph matching: GM
+hierarchical reinforcement learning: HRL
+masked language modeling: MLM
+multiple-choice questions: MCQ, MCQs
+policy iteration: PI
+software engineering: SE, SWE
+Traveling Salesman Problem: TSP, TSPs
+Vehicle Routing Problems: VRP, VRPs
+conditional mutual information: CMI
+Deep Equilibrium: DEQ
+deep linear networks: DLNs
+Fourier Neural Operators: FNO, FNOs
+geometric deep learning: GDL
+long-range interactions: LRI, LRIs
+Sequential Monte Carlo: SMC
+variational lower bound: VLB, VLBs
+vision-language pre-training: VLP
+Constrained Reinforcement Learning: CRL
+continuous relaxation: CR
+distributed machine learning: DML
+extensive-form games: EFGs
+false positives: FPs
+formal verification: FV
+information extraction: IE
+rejection sampling: RS
+Signed Distance Function: SDF, SDFs
+simulation-based inference: SBI
+temporal logic: TL
+algorithmic reasoning: AR
+computation graph: CG
+Concept Bottleneck Models: CBM, CBMs
+demographic parity: DP
+Distributional Reinforcement Learning: DRL, DistRL
+human pose estimation: HPE
+image diffusion models: IDMs
+large foundation models: LFMs
+linear dynamical systems: LDS, LDSs
+monocular depth estimation: MDE
+neural machine translation: NMT
+probability flow: PF
+symbolic regression: SR
+uniform convergence: UC
+Wasserstein gradient flow: WGF
+Contrastive Language-Image Pre-training: CLIP
+data-generating process: DGP
+disentangled representation learning: DRL
+information leakage: IL
+instrumental variable: IV
+inverse dynamics: ID
+label shift: LS
+Laplace approximation: LA
+learning curves: LCs
+position encoding: PE
+potential outcomes: POs
+Score Distillation Sampling: SDS
+strategic classification: SC
+best response: BR
+data generating process: DGP
+diffusion generative models: DGMs
+Fisher information matrix: FIM
+global attention: GA
+Hamiltonian Monte Carlo: HMC
+information propagation: InfoPro
+knowledge editing: KE
+minimax regret: MMR
+multi-head self-attention: MHSA, MHSAs, MSA, MSAs
+Multiple Instance Learning: MIL
+natural language inference: NLI
+Pareto optimal: PO
+quantum circuits: QC
+adversarial data: AD
+contrastive representation learning: CRL
+dimension reduction: DR
+feature importance: FI
+heterogeneous graph: HG
+multi-label learning: MLL
+sparse neural networks: SNNs
+structural similarity: SSIM
+survival analysis: SA
+transformer-based language models: TLMs
+approximate nearest neighbor: ANN
+autonomous driving systems: ADS
+compositional reasoning: CR
+denoising score matching: DSM
+dictionary learning: DL
+execution time: ET
+gradient descent ascent: GDA
+Graph Foundation Models: GFM, GFMs
+high-frequency components: HFC
+integer programming: IP
+intrinsic dimensionality: ID
+lines of code: LOC
+low-rank adapters: LoRA, LoRAs
+multimodal foundation models: MFMs, MMFMs
+neural language models: NLMs
+original input: OI
+partial label: PL, PLs
+privacy-utility trade-off: PUT
+reward maximization: RM
+Robust Reinforcement Learning: RRL
+Sliced Wasserstein: S3W, SW
+temperature scaling: TS
+topological data analysis: TDA
+unobserved confounders: UCs
+average precision: AP
+floating point: FP, FP8
+flow matching models: FMMs
+heterogeneous treatment effects: HTE, HTEs
+independent component analysis: ICA
+Long Range Arena: LRA
+maximum likelihood estimator: MLE, MLEs
+motion capture: MoCap
+outlier detection: OD
+quadratic programming: QP
+structure-based drug design: SBDD
+trajectory optimization: TO
+augmented reality: AR
+Brownian motion: BM
+collaborative filtering: CF
+Correlation Clustering: CC
+decentralized learning: DL
+Diffusion Language Models: DLMs
+hierarchical clustering: HC
+importance weighting: IW
+Kalman filter: KF
+kernel density estimation: KDE
+label smoothing: LS
+machine learning-based: ML
+mean square error: MSE, MSEs
+multi-modal learning: MML
+normal-form games: NFGs
+privileged information: PI
+robust overfitting: RO
+spherical harmonics: SH
+task learning: TL
+time series classification: TSC
+continuous normalizing flows: CNF, CNFs
+continuous variables: CVs
+correlated equilibria: CE
+error feedback: EF
+intrinsic motivation: IM
+likelihood ratio: LR
+multi-task reinforcement learning: MTRL
+natural data: ND
+natural policy gradient: NPG
+negative log-likelihood: NLL
+nonlinear dynamical systems: NLDS
+permutation invariant: PI
+Preference-based Reinforcement Learning: PbRL
+quantum computing: QC
+virtual reality: VR
+Adversarial Imitation Learning: AIL
+background knowledge: BK
+conformal inference: CI
+edge of stability: EOS
+Gaussian process regression: GPR
+gradient Langevin dynamics: GLD
+graph augmentation: GA, GAME
+hidden Markov models: HMM, HMMs
+Hopfield networks: HNs
+knowledge bases: KBs
+knowledge graph completion: KGC
+LLM-generated text: LGT
+object-centric learning: OCL
+sequential learning: SL
+simplicity bias: SB
+small language models: SLM, SLMs
+Stein Discrepancy: SD
+video question answering: VQA, VideoQA
+visual models: VM
+Wasserstein barycenter: WB
+working memory: WM, WorM
+entropy minimization: EM, EntMin
+feedforward networks: FFN, FFNs
+first-order logic: FOL
+fully-connected networks: FCN, FCNs
+Hypergraph Neural Networks: HGNN, HGNNs, HHNN, HNNs, HyperGNN
+large-scale language models: LLMs
+lifelong learning: LLL
+medical image segmentation: MIS
+online mirror descent: OMD
+probabilistic graphical models: PGM, PGMs
+quantization-aware training: QAT
+scientific machine learning: SciML
+self-supervised contrastive learning: SSCL
+successor features: SF, SFs
+symmetric positive definite: SPD
+Bayesian deep learning: BDL
+Bayesian optimisation: BO
+central limit theorem: CLT, CLTs
+constrained RL: CRL
+emotion recognition: ER
+false discovery rate: FDR
+fine tuning: FT
+Gaussian mechanism: GM
+generative language models: GLM, GLMs
+goal-conditioned RL: GCRL
+high dynamic range: HDR
+Human-Object Interaction: HOI, HOIs
+low-frequency components: LFC
+maximum a posteriori: MAP
+Neural Combinatorial Optimization: NCO
+Probabilistic Circuits: PC, PCs
+Retrieval Augmented Generation: RAG, RAGs
+user interface: UI
+cross entropy: CE
+descent direction: DDi
+Homomorphic Encryption: HE
+Integer Linear Programming: ILP
+joint embedding: JE
+linear RNNs: LRNNs, LinRNN
+multi-agent collaboration: MAC
+Multi-Objective Reinforcement Learning: MORL
+multitask learning: MTL
+online gradient descent: OGD
+optimistic gradient: OG
+random Fourier features: RFF
+regions of interest: ROI, ROIs
+reinforcement fine-tuning: RFT
+representation alignment: REPA
+semi-supervised node classification: SSNC
+Soft Actor-Critic: SAC
+surrogate gradient: SG
+tensor network: TN, TNs
+auto-regressive models: ARMs
+backward propagation: BP
+brain-computer interfaces: BCI, BCIs
+Canonical Correlation Analysis: CCA
+Class Incremental: CI
+Density Functional Theory: DFT
+differentiable simulation: DiffSim
+Federated Averaging: FedAvg
+feedforward neural networks: FNNs
+individual fairness: IF
+interpretable machine learning: IML
+local attention: LA
+masked language models: MLM, MLMs
+molecular representation learning: MRL
+multi-objective optimization problem: MOPs
+online continual learning: OCL
+process reward model: PRM, PRMs
+structural features: SFs
+two-sample test: TSTs
+unsupervised anomaly detection: UAD
+user privacy: UP
+Visual Reinforcement Learning: VRL
+AI-generated images: AIGIs
+CO problems: COPs
+context-free grammar: CFG
+Contrastive Language-Image Pretraining: CLIP
+data pruning: DP
+digital twins: DTs
+expected calibration error: ECE
+Google Research Football: GRF
+graph diffusion models: GDMs
+graph kernels: GKs
+kernel machines: KMs
+Learning to Rank: LTR
+Markov Random Fields: MRF, MRFs
+matrix estimation: ME
+probability density function: PDF, PDFs
+randomized controlled trials: RCT, RCTs
+representational similarity: ReSi
+Rotary Position Embedding: RoPE
+semantic parsing: SP
+semidefinite programming: SDP
+shallow neural networks: SNN, SNNs
+stochastic optimal control: SOC
+support vector machines: SVM, SVMs
+tensor product: TP
+video object segmentation: VOS
+visual foundation models: VFMs
+block coordinate descent: BCD
+Bregman divergence: BD
+code completion: CC
+data owners: DOs
+density ratio estimation: DRE
+feature attribution methods: FAMs
+image quality assessment: IQA
+instruction fine-tuning: IFT
+instrumental variables: IV, IVs
+linear mode connectivity: LMC
+model inversion: MI
+Model Predictive Control: MPC
+model-based optimization: MBO
+multi-modal LLMs: MLLMs
+named entity recognition: NER
+Partial Label Learning: PLL
+performative prediction: PP
+probably approximately correct: PAC
+score-based model: SBMs
+sequential recommendation: SR, SeqRec
+simplicial complexes: SC, SCs
+Slot Attention: SA
+variance reduced: VR
+Vertical Federated Learning: VFL
+Chamfer distance: CD
+Constrained MDPs: CMDP, CMDPs
+contrastive self-supervised learning: CSL
+correlated equilibrium: CE
+Dynamic Sparse Training: DST
+evolution strategies: ES, ESs
+Expectation Maximization: EM
+exponential mechanism: EM
+fictitious play: FP
+genetic algorithm: GA
+graph generative models: GGM, GGMs
+Heterogeneous Federated Learning: HFL, HtFL
+Invariant Risk Minimization: IRM
+mean absolute error: MAE
+minimum description length: MDL
+model extraction: ME
+Multimodal Language Models: MLLMs, MLM, MLMs
+Navier-Stokes equations: NSE
+Neural Process: NP
+permutation equivariant: PE
+sensitive attribute: SA
+single-index models: SIM, SIMs
+time period: TPs
+weak-to-strong generalization: W2SG
+weight averaging: WA
+chest X-ray: CXR, CXRs
+conditional flow matching: CFM
+conditional value-at-risk: CVaR
+conjugate gradient: CG
+consistency learning: C3L
+consistency training: CT
+continual pre-training: CPT
+data assimilation: DA
+distributional RL: DRL
+domain randomization: DR
+emergent communication: EC
+false positive rates: FPR, FPRs
+feature transformation: FT
+first-order stationary point: FOSP, FOSPs
+gradient descent-ascent: GDA
+hand-object interactions: HOI
+human-computer interaction: HCI
+image captions: IC
+induction heads: IH
+k-nearest neighbor: KNN
+learning progress: LP
+learning rate schedules: LRS
+long video understanding: LVU
+long-tailed recognition: LTR
+message-passing neural networks: MPNN, MPNNs
+Monte-Carlo Tree Search: MCTS
+multimodal contrastive learning: MCL, MMCL
+privacy-preserving machine learning: PPML
+semidefinite programs: SDP, SDPs
+Source-Free Domain Adaptation: SFDA
+StarCraft Multi-Agent Challenge: SMAC
+temporal point process: TPP
+variational Bayes: VB
+video-language models: VLMs, VidLMs
+virtual screening: VS
+visual instruction tuning: VIT
+Visual Language Models: VLM, VLMs
+deep clustering: DC
+discrete variables: DVs
+empirical risk minimizer: ERM, ERMs
+feed-forward neural: FFN
+fixed-point iteration: FPI
+Graph Anomaly Detection: GAD
+Hilbert-Schmidt Independence Criterion: HSIC
+human-written text: HWTs
+implicit function theorem: IFT
+instance discrimination: ID
+Langevin Monte Carlo: LMC
+Meta Reinforcement Learning: Meta-RL
+neural network verification: NNV
+open-vocabulary object detection: OVOD
+parameter-efficient finetuning: PEFT
+permutation equivariance: PE
+proximal point: PP
+quantum machine learning: QML
+reward-free exploration: RFE
+Scene Graph Generation: SGG
+second-order stationary: SOS
+sparse linear regression: SLR
+spatial transcriptomics: ST
+supervised finetuning: SFT
+teacher-student framework: TSF
+Tiny ImageNet: TIN
+universal approximation property: UAP
+unsupervised reinforcement learning: URL
+Waymo Open Dataset: WOD
+Whole Slide Image: WSI

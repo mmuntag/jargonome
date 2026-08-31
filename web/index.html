@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML Concepts 2021-2025</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/wordcloud2.js/1.2.2/wordcloud2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0e1116; --panel: #161b22; --line: #262d38;
+    --ink: #e6edf3; --dim: #8b949e;
+    --iclr: #7aa2f7; --icml: #f7a072; --neurips: #7ecf9a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header { padding: 28px 32px 20px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+  h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .sub { color: var(--dim); font-size: 13px; margin-top: 4px; }
+  main { padding: 24px 32px 64px; display: grid; gap: 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .hint { color: var(--dim); font-size: 13px; }
+  #cloud { width: 100%; height: 900px; display: block; cursor: pointer; }
+  #chart-box { height: 300px; position: relative; }
+  #search {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+    color: var(--ink); padding: 6px 10px; font: inherit; font-size: 13px; width: 260px;
+  }
+  #areas, .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .row .label { color: var(--dim); font-size: 13px; width: 52px; flex: none; }
+  .count { color: var(--dim); font-size: 13px; white-space: nowrap; }
+  .count b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chip {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 999px;
+    color: var(--ink); padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .chip:hover { border-color: #3d4757; }
+  .chip.on { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  .chip .n { color: var(--dim); margin-left: 7px; font-variant-numeric: tabular-nums; }
+  .chip.on .n { color: #c8ddff; }
+  .empty { color: var(--dim); text-align: center; padding: 60px 0; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+  ol { margin: 0; padding-left: 24px; }
+  li { margin-bottom: 12px; }
+  li a { color: var(--ink); text-decoration: none; font-weight: 500; }
+  li a:hover { text-decoration: underline; }
+  .authors { color: var(--dim); font-size: 13px; }
+  .muted { color: var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ML Concepts <span class="muted">2021&ndash;2025</span></h1>
+  <div class="sub" id="stats">loading&hellip;</div>
+</header>
+
+<main>
+  <section>
+    <div class="head">
+      <div>
+        <h2>Primary area</h2>
+        <div class="hint">Pick one or more areas &mdash; the cloud is built from those papers only.</div>
+        <div class="hint">The venues only began publishing areas partway through: 2021&ndash;2022
+          and ICLR/ICML 2023 have none, so those papers sit under <em>Unspecified</em>.
+          Expect an empty run of early years in any filtered plot.</div>
+      </div>
+      <div class="hint" id="area-note"></div>
+    </div>
+    <div id="areas"></div>
+  </section>
+
+  <section>
+    <div class="head">
+      <div>
+        <h2>Trend and reach</h2>
+        <div class="hint">Two labels every term carries, read off its paper counts per
+          conference and year. Click a label to keep only its terms; click it again to
+          drop the filter. Each count is taken under the other row&rsquo;s filter.</div>
+        <div class="hint"><em>Hot</em> or <em>faded</em>: the term's share of the papers
+          grew or shrank by 1.5&times; from the first two years to the last two &mdash;
+          otherwise <em>stable</em>.  <em>Ubiquitous</em>: all three conferences use it
+          in at least half the years it appears in &mdash; otherwise <em>niche</em>.</div>
+      </div>
+    </div>
+    <div class="row"><span class="label">Trend</span><div class="chips" id="trend"></div></div>
+    <div class="row"><span class="label">Reach</span><div class="chips" id="reach"></div></div>
+  </section>
+
+  <section>
+    <div class="head">
+      <div>
+        <h2>Terms and acronyms</h2>
+        <div class="hint">Area is proportional to the number of papers using the term. Click one.</div>
+      </div>
+      <div class="count" id="cloud-count"></div>
+      <input id="search" type="search" placeholder="find a term&hellip;" list="all-terms">
+      <datalist id="all-terms"></datalist>
+    </div>
+    <canvas id="cloud"></canvas>
+    <div id="cloud-empty" class="empty">Choose a primary area to see the terms.</div>
+  </section>
+
+  <section>
+    <div class="head">
+      <div>
+        <h2 id="term-title" class="muted">No term selected</h2>
+        <div class="hint">Papers per year and conference. Click a point.</div>
+      </div>
+    </div>
+    <div id="chart-box"><canvas id="chart"></canvas></div>
+  </section>
+
+  <section>
+    <div class="head">
+      <div>
+        <h2 id="papers-title" class="muted">No point selected</h2>
+        <div class="hint" id="papers-hint">Pick a term, then a point on the graph.</div>
+      </div>
+    </div>
+    <ol id="papers"></ol>
+  </section>
+</main>
+
+<script>
+const CLOUD_TERMS = 750;   // how many terms the cloud is asked to lay out
+const FILL = 0.8;          // share of the canvas the words are sized to cover
+let drawId = 0;            // only the newest layout may write the counter
+const COLORS = { ICLR: "#7aa2f7", ICML: "#f7a072", NeurIPS: "#7ecf9a" };
+let meta, chart, current = null;
+const REAL_RANDOM = Math.random;   // captured once: the cloud is redrawn on every filter change
+const picked = new Set();   // empty until the user chooses: no cloud before that
+// The two label filters.  Every term carries one value from each group, so the
+// groups partition the terms and "all on" is the same as no filter at all.
+const GROUPS = { trend: ["hot", "stable", "faded"], reach: ["ubiquitous", "niche"] };
+const on = { trend: new Set(GROUPS.trend), reach: new Set(GROUPS.reach) };  // all on = no filter
+
+// Deterministic PRNG: the cloud layout must be identical on every run.
+function seeded(a) {
+  return function () {
+    a = a + 0x6d2b79f5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// The areas query, omitted when everything is selected -- the server then skips
+// the filter altogether.
+function areaQuery() {
+  if (picked.size === meta.areas.length) return "";
+  return "&areas=" + encodeURIComponent([...picked].join("|"));
+}
+
+async function start() {
+  meta = await (await fetch("/api/terms")).json();
+  const all = document.createElement("button");
+  all.className = "chip";
+  all.textContent = "All";
+  all.onclick = () => {
+    picked.size === meta.areas.length ? picked.clear()
+                                      : meta.areas.forEach(a => picked.add(a.name));
+    refresh();
+  };
+  const box = document.getElementById("areas");
+  box.append(all);
+  for (const area of meta.areas) {
+    const chip = document.createElement("button");
+    chip.className = "chip";
+    chip.innerHTML = `${escapeHtml(area.name)}<span class="n">${area.count.toLocaleString()}</span>`;
+    chip.onclick = () => {
+      picked.has(area.name) ? picked.delete(area.name) : picked.add(area.name);
+      refresh();
+    };
+    box.append(chip);
+  }
+  document.getElementById("area-note").textContent =
+    `${meta.areas.length} areas over ${meta.papers.toLocaleString()} papers`;
+
+  for (const [group, values] of Object.entries(GROUPS)) {
+    for (const value of values) {
+      const chip = document.createElement("button");
+      chip.className = "chip";
+      chip.innerHTML = `${value}<span class="n"></span>`;
+      chip.onclick = () => {
+        // A group is never left empty: with every label on it is not a filter at
+        // all, so the first click keeps just the one clicked, and turning the last
+        // one off goes back to all of them.
+        if (on[group].size === values.length) on[group] = new Set([value]);
+        else if (on[group].has(value)) on[group].delete(value);
+        else on[group].add(value);
+        if (!on[group].size) on[group] = new Set(values);
+        render();   // labels come with the terms, so no refetch is needed
+      };
+      document.getElementById(group).append(chip);
+    }
+  }
+  refresh();
+}
+
+async function refresh() {
+  [...document.querySelectorAll("#areas .chip")].forEach((chip, i) => {
+    chip.classList.toggle("on",
+      i === 0 ? picked.size === meta.areas.length : picked.has(meta.areas[i - 1].name));
+  });
+
+  if (!picked.size) {
+    meta.terms = [];
+    render();
+    return clearTerm();
+  }
+
+  const fresh = await (await fetch("/api/terms?_=1" + areaQuery())).json();
+  ({ terms: meta.terms, masks: meta.masks, papers: meta.selected } = fresh);
+  render();
+  // Keep the plot in step with the new selection, or drop it if the term is gone.
+  const still = current && fresh.terms.find(t => t.key === current.key);
+  still ? select(still) : clearTerm();
+}
+
+// Papers using at least one of the terms the labels currently allow.  Each paper
+// arrives as the mask of the label pairs its own terms carry, so this is a sum over
+// the masks that overlap the selection -- the paper sets themselves would not add up.
+function papersShown() {
+  let wanted = 0;
+  meta.classes.forEach((pair, i) => {
+    const [trend, reach] = pair.split(" ");
+    if (on.trend.has(trend) && on.reach.has(reach)) wanted |= 1 << i;
+  });
+  return Object.entries(meta.masks)
+    .reduce((n, [mask, papers]) => n + (Number(mask) & wanted ? papers : 0), 0);
+}
+
+// Apply the label filters and redraw everything downstream of them.
+function render() {
+  for (const [group, values] of Object.entries(GROUPS)) {
+    // Each chip is counted under the *other* group's filter, so the numbers add
+    // up to the size of the current selection.
+    const other = group === "trend" ? "reach" : "trend";
+    const counts = {};
+    for (const t of meta.terms)
+      if (on[other].has(t[other])) counts[t[group]] = (counts[t[group]] || 0) + 1;
+    [...document.getElementById(group).children].forEach((chip, i) => {
+      chip.classList.toggle("on", on[group].has(values[i]));
+      chip.querySelector(".n").textContent = (counts[values[i]] || 0).toLocaleString();
+    });
+  }
+
+  const matching = meta.terms.filter(t => on.trend.has(t.trend) && on.reach.has(t.reach));
+  const shown = matching.slice(0, CLOUD_TERMS);
+  // Filled in properly once the layout has run: it drops whatever does not fit, so
+  // the real number is only known then.
+  document.getElementById("cloud-count").innerHTML = matching.length
+    ? `<b>&hellip;</b> of <b>${matching.length.toLocaleString()}</b> matching terms in the cloud`
+    : "";
+  document.getElementById("all-terms").innerHTML =
+    matching.map(t => `<option value="${escapeHtml(t.term)}">`).join("");
+
+  document.getElementById("stats").textContent = picked.size
+    ? `${matching.length.toLocaleString()} terms, used by ${papersShown().toLocaleString()} ` +
+      `of the ${meta.selected.toLocaleString()} papers in ` +
+      `${picked.size} area${picked.size === 1 ? "" : "s"}`
+    : `${meta.confs.join(", ")} ${meta.years[0]}–${meta.years.at(-1)}`;
+
+  const cloud = document.getElementById("cloud");
+  const empty = document.getElementById("cloud-empty");
+  cloud.style.display = shown.length ? "block" : "none";
+  empty.style.display = shown.length ? "none" : "block";
+  empty.textContent = picked.size ? "No term in these areas carries both labels."
+                                  : "Choose a primary area to see the terms.";
+  if (shown.length) drawCloud(shown, matching.length);
+}
+
+function clearTerm() {
+  current = null;
+  if (chart) { chart.destroy(); chart = null; }
+  document.getElementById("term-title").textContent = "No term selected";
+  document.getElementById("term-title").classList.add("muted");
+  document.getElementById("papers").innerHTML = "";
+  document.getElementById("papers-title").textContent = "No point selected";
+  document.getElementById("papers-title").classList.add("muted");
+  document.getElementById("papers-hint").textContent = "Pick a term, then a point on the graph.";
+}
+
+function drawCloud(shown, matching) {
+  const canvas = document.getElementById("cloud");
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr;
+  canvas.height = canvas.clientHeight * dpr;
+
+  const top = shown[0].count;
+  // Font size scales with the square root of the count, so the area a term covers --
+  // what the eye actually compares -- is proportional to the count.  The constant is
+  // solved for rather than fixed: the words' total area is set to fill a share of the
+  // canvas, so a filter that leaves only small terms still fills the picture instead
+  // of drawing them so large that most would not fit.
+  const ink = shown.reduce((sum, t) => sum + t.count * t.term.length, 0);
+  const scale = Math.sqrt(FILL * canvas.width * canvas.height / (0.55 * ink));
+
+  Math.random = seeded(meta.seed);
+  // wordcloud2 skips a word it cannot place, so the counter is tallied from the
+  // words it reports as drawn.  Redraws overlap, so a finished layout writes the
+  // counter only if it is still the newest one.
+  const id = ++drawId;
+  let drawn = 0;
+  const tally = event => { if (event.detail.drawn) drawn++; };
+  canvas.addEventListener("wordclouddrawn", tally);
+  canvas.addEventListener("wordcloudstop", () => {
+    Math.random = REAL_RANDOM;
+    canvas.removeEventListener("wordclouddrawn", tally);
+    if (id !== drawId) return;
+    document.getElementById("cloud-count").innerHTML =
+      `<b>${drawn.toLocaleString()}</b> of <b>${matching.toLocaleString()}</b>`
+      + ` matching terms in the cloud`;
+  }, { once: true });
+
+  WordCloud(canvas, {
+    list: shown.map(t => [t.term, t.count]),
+    weightFactor: w => Math.max(10 * dpr, Math.sqrt(w) * scale),
+    fontFamily: 'ui-sans-serif, system-ui, "Segoe UI", sans-serif',
+    color: (word, weight) => {
+      const t = Math.sqrt(weight / top);
+      return shown.find(s => s.term === word).acronym
+        ? `hsl(28, 80%, ${45 + t * 25}%)`
+        : `hsl(212, 55%, ${52 + t * 28}%)`;
+    },
+    backgroundColor: "#161b22",
+    rotateRatio: 0,
+    shuffle: false,
+    gridSize: Math.round(4 * dpr),
+    click: item => select(shown.find(t => t.term === item[0])),
+  });
+}
+
+async function select(term) {
+  current = term;
+  document.getElementById("term-title").textContent =
+    `${term.term} — ${term.count.toLocaleString()} papers · ${term.trend} · ${term.reach}`;
+  document.getElementById("term-title").classList.remove("muted");
+  document.getElementById("papers").innerHTML = "";
+  document.getElementById("papers-title").textContent = "No point selected";
+  document.getElementById("papers-title").classList.add("muted");
+  document.getElementById("papers-hint").textContent = "Click a point on the graph above.";
+
+  const series = await (await fetch(
+    `/api/series?key=${encodeURIComponent(term.key)}${areaQuery()}`)).json();
+  const datasets = meta.confs.map(conf => ({
+    label: conf, data: series[conf],
+    borderColor: COLORS[conf], backgroundColor: COLORS[conf],
+    tension: 0.25, pointRadius: 5, pointHoverRadius: 7,
+  }));
+
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById("chart"), {
+    type: "line",
+    data: { labels: meta.years, datasets },
+    options: {
+      maintainAspectRatio: false,
+      onClick: (event, hits) => {
+        if (hits.length) listPapers(datasets[hits[0].datasetIndex].label, meta.years[hits[0].index]);
+      },
+      onHover: (event, hits) => {
+        event.native.target.style.cursor = hits.length ? "pointer" : "default";
+      },
+      scales: {
+        x: { grid: { color: "#262d38" }, ticks: { color: "#8b949e" } },
+        y: { grid: { color: "#262d38" }, ticks: { color: "#8b949e" },
+             beginAtZero: true, title: { display: true, text: "papers", color: "#8b949e" } },
+      },
+      plugins: { legend: { labels: { color: "#e6edf3", usePointStyle: true } } },
+    },
+  });
+}
+
+async function listPapers(conf, year) {
+  const url = `/api/papers?key=${encodeURIComponent(current.key)}`
+            + `&conf=${conf}&year=${year}${areaQuery()}`;
+  const papers = await (await fetch(url)).json();
+  document.getElementById("papers-title").textContent =
+    `${current.term} — ${conf} ${year}`;
+  document.getElementById("papers-title").classList.remove("muted");
+  document.getElementById("papers-hint").textContent =
+    `${papers.length.toLocaleString()} paper${papers.length === 1 ? "" : "s"}`;
+  document.getElementById("papers").innerHTML = papers.map(p => `
+    <li>
+      <a href="${p.url}" target="_blank" rel="noopener">${escapeHtml(p.title)}</a>
+      <div class="authors">${escapeHtml(p.authors.join(", "))}</div>
+    </li>`).join("");
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+document.getElementById("search").addEventListener("change", event => {
+  const match = meta.terms.find(t => t.term === event.target.value);
+  if (match) select(match);
+});
+
+start();
+</script>
+</body>
+</html>
