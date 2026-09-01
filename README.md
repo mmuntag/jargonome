@@ -2,6 +2,9 @@
 
 Which ideas the machine learning community actually talked about, 2021&ndash;2026.
 
+**Live site: [marton.muntag.hu/jargonome](https://marton.muntag.hu/jargonome)** &mdash; the
+built corpus, published from `master`. Nothing below is needed to look at it.
+
 `jargonome` downloads every accepted paper from ICLR, ICML and NeurIPS across those
 six years, mines the technical vocabulary out of the titles and abstracts, and builds
 a static site for exploring how each term rose or fell.
@@ -48,7 +51,11 @@ over `web/` &mdash; nothing but a preview of what gets published &mdash; and tak
 `web/` is a static directory: one HTML file, one JSON index and one file of papers per
 conference-year, all loaded over relative paths. Anything that serves files can host it.
 `.github/workflows/pages.yml` deploys the directory to GitHub Pages on every push to
-`master`, once *Settings &rarr; Pages &rarr; Source* is set to `GitHub Actions`.
+`master`, once *Settings &rarr; Pages &rarr; Source* is set to `GitHub Actions`. That is
+what serves [marton.muntag.hu/jargonome](https://marton.muntag.hu/jargonome). The domain
+belongs to the user site &mdash; `marton.muntag.hu` is a DNS `CNAME` to
+`mmuntag.github.io` &mdash; so this repo, like any project site, hangs off it under its
+own name. A fork gets `<user>.github.io/jargonome` with no configuration at all.
 
 ```
 web/index.html            the page
