@@ -144,11 +144,24 @@ counts themselves.
 
 **Trend** compares the term's *share* of the papers in the first two years against the
 last two. Shares, not counts: the three conferences grew from 4.4k papers in 2021 to
-13k in 2025, so raw counts rise for nearly every term. A move of 1.5&times; either way
-makes a term `hot` or `faded`; anything in between is `stable`. Over the whole corpus
-that splits the vocabulary into roughly equal thirds &mdash; `LLMs` and `diffusion
-models` hot, `Transformer` and `reinforcement learning` stable, `deep neural networks`
-and `gradient descent` faded.
+13k in 2025, so raw counts rise for nearly every term. The share is *macro-averaged*
+over the venues &mdash; each conference's own share computed separately, then the three
+averaged with equal weight &mdash; rather than pooled into one ratio, because the mix of
+venues moved as well as their size: ICLR went from 20% of the papers in 2021 to 29% in
+2025 while NeurIPS fell from 53% to 45%. Pooled, that drift alone is a factor of 1.5 for
+an ICLR-flavoured term and 0.84 for a NeurIPS-flavoured one, which is enough to set the
+label by itself; it read the classical `Bayesian` and `Markov decision` vocabulary as
+fading when within each venue it held flat. Weighting the venues equally removes it, and
+moves 281 of the 2,681 terms. A move of 1.5&times; either way makes a term `hot` or
+`faded`; anything in between is `stable`. Over the whole corpus that splits the
+vocabulary into roughly equal thirds &mdash; `LLMs` and `diffusion models` hot,
+`Transformer` and `reinforcement learning` stable, `deep neural networks` and `gradient
+descent` faded.
+
+Selecting a term shows the two shares the label was read off, next to its name:
+`Transformer &mdash; 3,517 papers · stable (6.0% → 8.7%, ×1.46) · ubiquitous`. A term
+with no papers in the early window has grown from nothing and gives `none → 1.2%`
+instead of a ratio.
 
 **Reach** asks whether all three conferences use the term, counted per year and only
 over the years the term appears in at all &mdash; a term that is merely young is not

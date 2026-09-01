@@ -90,8 +90,12 @@
           drop the filter. Each count is taken under the other row&rsquo;s filter.</div>
         <div class="hint"><em>Hot</em> or <em>faded</em>: the term's share of the papers
           grew or shrank by 1.5&times; from the first two years to the last two &mdash;
-          otherwise <em>stable</em>.  <em>Ubiquitous</em>: all three conferences use it
-          in at least half the years it appears in &mdash; otherwise <em>niche</em>.</div>
+          otherwise <em>stable</em>.  The share is averaged over the three conferences
+          with each weighted equally, so a term cannot move on the venue mix alone
+          &mdash; ICLR grew from 20% to 29% of the papers over these years.  A selected
+          term shows the two shares it was judged on.  <em>Ubiquitous</em>: all three
+          conferences use it in at least half the years it appears in &mdash; otherwise
+          <em>niche</em>.</div>
         <div class="hint">2026 is ICLR alone so far &mdash; ICML has published only part
           of its list and NeurIPS none of it. Those papers count in the cloud, the plot
           and the lists, but both labels are read over the years all three venues are in,
@@ -176,20 +180,33 @@ const total = (counts, j) => data.confs.reduce((n, c, ci) => n + at(counts, ci, 
 const some = (counts, j) => data.confs.some((c, ci) => at(counts, ci, j));
 const all = (counts, j) => data.confs.every((c, ci) => at(counts, ci, j));
 
+// A term's share of one year, macro-averaged over the venues that published in it:
+// every conference counts the same whatever its size.
+const share = (cells, counts, j) => {
+  let sum = 0, live = 0;
+  data.confs.forEach((c, ci) => {
+    if (at(counts, ci, j)) { sum += at(cells, ci, j) / at(counts, ci, j); live++; }
+  });
+  return sum / live;
+};
+
 // hot / stable / faded, from a term's share of each year's papers.
 //
 // Shares, not counts: the conferences grew from 4.4k to 13k papers a year, so raw
-// counts rise for almost every term.  The first two years are compared against the
-// last two, which smooths the single-year noise.  A selection with no complete year
+// counts rise for almost every term.  Macro-averaged over the venues rather than
+// pooled, because the mix of venues moved too: ICLR went from 20% to 29% of the papers
+// between 2021 and 2025 while NeurIPS fell from 53% to 45%, enough on its own to carry
+// a single-venue term across the 1.5x line.  The first two years are compared against
+// the last two, which smooths the single-year noise.  A selection with no complete year
 // behind it -- a subarea only 2026 has used, say -- has nothing to compare and reads
-// as stable.
+// as stable.  The two window means come back with the label: they are what it is read
+// off, and the term title shows them.
 function trend(rates) {
-  if (!rates.length) return "stable";
+  if (!rates.length) return { trend: "stable", early: 0, late: 0 };
   const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
   const early = mean(rates.slice(0, 2)), late = mean(rates.slice(-2));
-  if (late >= HOT * early) return "hot";
-  if (early >= HOT * late) return "faded";
-  return "stable";
+  const label = late >= HOT * early ? "hot" : early >= HOT * late ? "faded" : "stable";
+  return { trend: label, early, late };
 }
 
 // ubiquitous / niche: is the term used at every venue, or only at some?  Judged per
@@ -235,8 +252,8 @@ function recompute() {
     let count = 0;
     for (const i of t.papers) if (keep[i]) { cells[P.conf[i] * ny + P.year[i]]++; count++; }
     if (!count) continue;
-    const rates = years.map(j => total(cells, j) / total(venues, j));
-    terms.push({ ...t, count, trend: trend(rates), reach: reach(cells, full) });
+    const rates = years.map(j => share(cells, venues, j));
+    terms.push({ ...t, count, ...trend(rates), reach: reach(cells, full) });
   }
   terms.sort((a, b) => b.count - a.count || (a.key < b.key ? -1 : 1));
 }
@@ -476,10 +493,21 @@ function series(term) {
     data.years.map((y, j) => data.published[ci][j] ? at(counts, ci, j) : null));
 }
 
+// The two window means behind the trend label, as "0.62% → 2.1%, ×3.42".  Two decimals
+// under 10x, so a ratio near the 1.5x threshold cannot round into contradicting the
+// label it produced.  A term with no papers in the early window grew from nothing and
+// has no ratio to give.
+const pct = v => (v * 100).toFixed(v < 0.01 ? 2 : 1) + "%";
+const times = r => (r < 10 ? r.toFixed(2) : Math.round(r));
+const movement = t =>
+  t.early ? ` (${pct(t.early)} → ${pct(t.late)}, ×${times(t.late / t.early)})`
+  : t.late ? ` (none → ${pct(t.late)})`
+  : "";
+
 function select(term) {
   current = term;
   document.getElementById("term-title").textContent =
-    `${term.term} — ${term.count.toLocaleString()} papers · ${term.trend} · ${term.reach}`;
+    `${term.term} — ${term.count.toLocaleString()} papers · ${term.trend}${movement(term)} · ${term.reach}`;
   document.getElementById("term-title").classList.remove("muted");
   document.getElementById("papers").innerHTML = "";
   document.getElementById("papers-title").textContent = "No point selected";
