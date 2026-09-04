@@ -2,7 +2,7 @@
 
 Which ideas the machine learning community actually talked about, 2021&ndash;2026.
 
-**Live site: [marton.muntag.hu/jargonome](https://marton.muntag.hu/jargonome)** &mdash; the
+**Live site: [https://users.renyi.hu/~muntag/jargonome/](https://users.renyi.hu/~muntag/jargonome/)** &mdash; the
 built corpus, published from `master`. Nothing below is needed to look at it.
 
 `jargonome` downloads every accepted paper from ICLR, ICML and NeurIPS across those
@@ -12,16 +12,16 @@ a static site for exploring how each term rose or fell.
 - pick one or more **primary areas**, and narrow any of them to a few of its
   **subareas** &mdash; everything below is built from those papers;
 - narrow the vocabulary by **trend** (hot / stable / faded) and **reach** (ubiquitous / niche);
-- a **word cloud** of the 750 largest terms and acronyms, sized by how many papers use
-  each one, over a count of how many of the matching terms it actually drew;
+- a **map** of every matching term, placed by how many papers use it and by how far its
+  share of them moved &mdash; big to the right, hot at the top, faded at the bottom;
 - click a term for a **line plot** of papers per year, one line per conference;
 - click a point for the **papers** behind it, with authors and links.
 
 ## Requirements
 
 Python &ge; 3.10 to build the data. Nothing else &mdash; the pipeline uses only the
-standard library, `web/` is plain HTML and JavaScript with no build step, and the two
-front-end libraries (wordcloud2.js, Chart.js) come from a CDN.
+standard library, `web/` is plain HTML and JavaScript with no build step, and the one
+front-end library (Chart.js) comes from a CDN.
 
 ## Install
 
@@ -64,7 +64,7 @@ web/data/papers/*.json    titles, authors and links, one file per conference-yea
 ```
 
 There is no API: `build` writes what the page needs, and the area filters, both labels,
-the term counts, the cloud, the plot and the paper lists are all computed in the browser.
+the term counts, the map, the plot and the paper lists are all computed in the browser.
 2.7k terms over 45k papers is little enough to redo on every click. The index is 2.5 MB
 (825 KB gzipped) and is fetched once at load; the paper files are 11 MB gzipped in total
 and are fetched one conference-year at a time, on the click that needs one.
@@ -137,7 +137,7 @@ Every term carries one label from each of two groups, so the groups partition th
 vocabulary and "all on" is the same as no filter: clicking a label keeps only its
 terms, clicking it again drops the filter, and a group is never left empty. Each
 label's count is taken under the other group's filter, so the counts in a row always
-add up to the terms currently in the cloud's pool. Both labels are read off the term's
+add up to the terms currently on the map. Both labels are read off the term's
 paper counts per conference and year &mdash; `trend()` and `reach()` in `web/index.html` are
 the whole definition &mdash; and both are recomputed over the chosen areas, like the
 counts themselves.
@@ -171,10 +171,10 @@ corpus, and roughly the same 2:1 split inside each of the three trend classes, s
 two labels really do measure different things. `Waymo Open Dataset` and `Text-to-SQL`
 are niche; `LLMs` and `lower bound` are not.
 
-Two counters read off the filters. Above the cloud, how many of the matching terms it
-drew (`750 of 2,681`) &mdash; the layout is asked for the 750 largest and skips
-anything it cannot place, so the number is tallied from what landed, not from what was
-asked for; in the header, the terms themselves and the papers
+Two counters read off the filters. Above the map, how many of the terms on it got a
+name (`70 named of 2,681 matching terms`) &mdash; every matching term is drawn, but a
+name is only written where one fits, so the number is tallied from what landed; in the
+header, the terms themselves and the papers
 behind them &mdash; `682 terms, used by 1,124 of the 2,031 papers in 1 area`, where the
 middle number is the papers in the selection using at least one term the labels allow
 (with every label on, the gap to the last number is the papers carrying no extracted
@@ -193,7 +193,7 @@ Both labels are read over the years **all three venues** have published, so they
 currently stop at 2025. A share of an ICLR-only 2026 is not the same measurement as a
 share of a full year: leaving it in the trend window would read every ICLR-flavoured
 term as hot and every NeurIPS-flavoured one as faded. The 2026 papers still count
-everywhere else &mdash; term sizes in the cloud, the plot, the paper lists. A selection
+everywhere else &mdash; a term's place on the map, the plot, the paper lists. A selection
 with no complete year behind it at all, such as a subarea only 2026 has used, has
 nothing to compare and reads as `stable`. In the plot, a venue that has not published a
 year is sent as `null` rather than `0`, so its line stops instead of diving to the axis.
@@ -262,20 +262,40 @@ web/data/           what build writes for it: the index and the paper files
 .github/workflows/  publishes web/ to GitHub Pages
 ```
 
-## The word cloud
+## The map
 
-The cloud asks for the 750 largest matching terms. Font size goes with the square root
-of the paper count, so the *area* a term covers &mdash; what the eye actually compares
-&mdash; is proportional to that count. The constant is solved for rather than fixed:
-the words' total area is set to fill 80% of the canvas, so a filter that leaves only
-small terms still fills the picture instead of drawing them so large that most would
-not fit. A 10px floor keeps the smallest ones readable.
+Every matching term is a dot: how big it is along the x axis, how far it moved along
+the y. Both axes are logarithmic. Papers because the counts run from 20 to 7,900, four
+decades that a linear axis would pile against the left edge; growth because a halving
+and a doubling should sit the same distance from the middle. The y axis is the ratio
+behind the `trend` label &mdash; the term's share of the last two years over its share
+of the first two &mdash; so the 1.5&times; thresholds are the dashed lines that divide
+hot from stable from faded, and a filter chip and a region of the plot say the same
+thing.
+
+Acronyms are drawn warm and words cool; a `ubiquitous` term is
+filled in and a `niche` one left hollow, so reach reads off the dot without spending an
+axis. Both numbers are already on the term after `recompute()`, so drawing the map is a
+placement rather than a search, and nothing is dropped for want of room.
+
+Two rows sit past the &times;10 rungs, fenced off by a dotted line: `new` for a term
+whose first window is empty and `gone` for one whose last is, which have no ratio to
+plot at all. 264 terms arrived from nothing over the whole corpus, so those rows are
+spread over a band rather than stacked on one line, each term hashed to its own place
+in it. A ratio beyond &times;10 is clamped onto the rung itself.
+
+Names are written for the largest terms that have room for one. The dots come in
+descending order of papers and a name is drawn only where its box misses every box
+already written, so the map names the biggest terms it can fit &mdash; up to 70 &mdash;
+and the rest answer to hover and to the search box. The selected term is named first,
+so a term picked out of the search box is always shown, and it is drawn as a larger dot.
 
 ## Determinism
 
 A fixed seed and sorted passes throughout: the same cache produces a byte-identical
-index, and the word cloud lays out identically on every run because the page seeds its
-own PRNG before drawing.
+index, and the map is deterministic by construction &mdash; every dot is placed by two
+numbers off the term, and the edge rows are spread by a hash of the term rather than by
+a random draw.
 
 ## License
 
