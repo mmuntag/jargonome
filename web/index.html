@@ -113,7 +113,9 @@
         <div class="hint">Every matching term, placed by how many papers use it and by how
           far its share of them moved: big to the right, hot at the top, faded at the
           bottom. Acronyms are orange, words blue, and a niche term is left hollow. Hover
-          for any term, click one for its plot.</div>
+          for any term, click one for its plot. The selected term &mdash; clicked here or
+          found with the search box &mdash; is drawn larger, in magenta with a white
+          ring.</div>
       </div>
       <div class="count" id="plot-count"></div>
       <input id="search" type="search" placeholder="find a term&hellip;" list="all-terms">
@@ -459,6 +461,16 @@ const hash = s => {
 const tint = (t, a) => t.acronym ? `hsla(28, 80%, 64%, ${a})` : `hsla(212, 60%, 70%, ${a})`;
 const face = t => tint(t, t.reach === "ubiquitous" ? 0.7 : 0.06);
 
+// The selected term, whether it was clicked or typed into the search box: bigger, filled
+// magenta and ringed in white.  The hue is far from both the acronym orange and the word
+// blue, so the one dot the user is looking for cannot be read as an ordinary one, and the
+// ring carries it over the dots drawn on top of it in a crowded part of the map.
+const SEL = "hsla(320, 85%, 62%, 0.95)";
+const dotFace = t => t === current ? SEL : face(t);
+const dotEdge = t => t === current ? "#ffffff" : tint(t, 0.95);
+const dotSize = t => t === current ? 9 : 4;
+const dotEdgeWidth = t => t === current ? 2 : 1.5;
+
 // The rungs of the growth axis, drawn under the dots: solid where a term has not moved,
 // dashed at the 1.5x that divides hot and faded from stable, and a dotted line fencing
 // off the two edge rows, whose terms are placed rather than measured.
@@ -537,10 +549,10 @@ function drawMap(shown) {
     data: {
       datasets: [{
         data: points,
-        backgroundColor: points.map(p => face(p.t)),
-        borderColor: points.map(p => tint(p.t, 0.95)),
-        borderWidth: 1.5,
-        radius: points.map(p => p.t === current ? 8 : 4),
+        backgroundColor: points.map(p => dotFace(p.t)),
+        borderColor: points.map(p => dotEdge(p.t)),
+        borderWidth: points.map(p => dotEdgeWidth(p.t)),
+        radius: points.map(p => dotSize(p.t)),
         hoverRadius: 8,
         hitRadius: 4,
       }],
@@ -586,13 +598,16 @@ function drawMap(shown) {
   });
 }
 
-// The selected term is drawn larger and named first, so the search box, the map and the
-// plot below all point at the same term.  Only the radii move, so the map is updated in
-// place rather than laid out again.
+// The selected term is drawn larger, in the highlight colour, and named first, so the
+// search box, the map and the plot below all point at the same term.  Only the per-dot
+// styling moves, so the map is updated in place rather than laid out again.
 function highlight() {
   if (!scatter) return;
   const set = scatter.data.datasets[0];
-  set.radius = set.data.map(p => p.t === current ? 8 : 4);
+  set.radius = set.data.map(p => dotSize(p.t));
+  set.backgroundColor = set.data.map(p => dotFace(p.t));
+  set.borderColor = set.data.map(p => dotEdge(p.t));
+  set.borderWidth = set.data.map(p => dotEdgeWidth(p.t));
   scatter.update("none");
 }
 
@@ -684,10 +699,13 @@ function escapeHtml(s) {
   return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
 
-document.getElementById("search").addEventListener("change", event => {
-  const match = terms.find(t => t.term === event.target.value);
-  if (match) select(match);
-});
+// Typing or picking from the datalist selects the term, which highlights its dot on the
+// map -- the same select() a click on the dot runs, so both ways in agree.
+for (const event of ["change", "input"])
+  document.getElementById("search").addEventListener(event, e => {
+    const match = terms.find(t => t.term === e.target.value);
+    if (match && match !== current) select(match);
+  });
 
 start();
 </script>

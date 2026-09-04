@@ -288,7 +288,11 @@ Names are written for the largest terms that have room for one. The dots come in
 descending order of papers and a name is drawn only where its box misses every box
 already written, so the map names the biggest terms it can fit &mdash; up to 70 &mdash;
 and the rest answer to hover and to the search box. The selected term is named first,
-so a term picked out of the search box is always shown, and it is drawn as a larger dot.
+so a term picked out of the search box is always shown, and its dot is drawn larger, in
+magenta with a white ring &mdash; a hue far enough from both the acronym orange and the
+word blue to be found at a glance. Clicking a dot and typing the term into the search
+box do the same thing, so either way the map, the plot and the paper list point at one
+term.
 
 ## Determinism
 
