@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import terms
 from data import loaders
 
-SEED = 0  # also drives the word-cloud layout, so the picture is reproducible
+SEED = 0  # the run's seed, recorded in the index it writes
 ROOT = Path(__file__).parent
 WEB = ROOT / "web" / "data"   # the static payload the page is built from
 SYNONYMS = ROOT / "synonyms.txt"

@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jargonome 2021-2026</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/wordcloud2.js/1.2.2/wordcloud2.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   :root {
@@ -24,7 +23,8 @@
   main { padding: 24px 32px 64px; display: grid; gap: 20px; }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
   .hint { color: var(--dim); font-size: 13px; }
-  #cloud { width: 100%; height: 900px; display: block; cursor: pointer; }
+  #scatter-box { height: 620px; position: relative; }
+  #scatter { cursor: pointer; }
   #chart-box { height: 300px; position: relative; }
   #search {
     background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
@@ -68,7 +68,7 @@
     <div class="head">
       <div>
         <h2>Primary area and subarea</h2>
-        <div class="hint">Pick one or more areas &mdash; the cloud is built from those papers only.
+        <div class="hint">Pick one or more areas &mdash; the map is built from those papers only.
           Each area then lists its subareas: click one to keep just it, click it again to
           drop the filter, and an area with all of its subareas on is not filtered at all.</div>
         <div class="hint">The venues only began publishing areas partway through: 2021&ndash;2022
@@ -97,7 +97,7 @@
           conferences use it in at least half the years it appears in &mdash; otherwise
           <em>niche</em>.</div>
         <div class="hint">2026 is ICLR alone so far &mdash; ICML has published only part
-          of its list and NeurIPS none of it. Those papers count in the cloud, the plot
+          of its list and NeurIPS none of it. Those papers count in the map, the plot
           and the lists, but both labels are read over the years all three venues are in,
           so they stop at 2025.</div>
       </div>
@@ -110,14 +110,17 @@
     <div class="head">
       <div>
         <h2>Terms and acronyms</h2>
-        <div class="hint">Area is proportional to the number of papers using the term. Click one.</div>
+        <div class="hint">Every matching term, placed by how many papers use it and by how
+          far its share of them moved: big to the right, hot at the top, faded at the
+          bottom. Acronyms are orange, words blue, and a niche term is left hollow. Hover
+          for any term, click one for its plot.</div>
       </div>
-      <div class="count" id="cloud-count"></div>
+      <div class="count" id="plot-count"></div>
       <input id="search" type="search" placeholder="find a term&hellip;" list="all-terms">
       <datalist id="all-terms"></datalist>
     </div>
-    <canvas id="cloud"></canvas>
-    <div id="cloud-empty" class="empty">Choose a primary area to see the terms.</div>
+    <div id="scatter-box"><canvas id="scatter"></canvas></div>
+    <div id="scatter-empty" class="empty">Choose a primary area to see the terms.</div>
   </section>
 
   <section>
@@ -142,18 +145,28 @@
 </main>
 
 <script>
-const CLOUD_TERMS = 750;   // how many terms the cloud is asked to lay out
-const FILL = 0.8;          // share of the canvas the words are sized to cover
-const HOT = 1.5;           // a term is hot/faded when its share of the papers moves by this factor
-let drawId = 0;            // only the newest layout may write the counter
+const HOT = 1.5;    // a term is hot/faded when its share of the papers moves by this factor
+const SPAN = 1.2;   // the growth axis ends here: a 10x move is 1, the edge bands above it
+const EDGE = [1.06, 1.16];  // the band each edge row is spread over
+const LABELS = 70;  // how many of the largest terms the map tries to name
 const COLORS = { ICLR: "#7aa2f7", ICML: "#f7a072", NeurIPS: "#7ecf9a" };
+// The rungs of the growth axis, bottom up, as the value each sits at and its tick.  The
+// edge rows hold the terms with no ratio to plot, one of whose two windows is empty.
+const RUNGS = [10, 3, HOT];
+const MID = (EDGE[0] + EDGE[1]) / 2;    // the edge rows' tick, at the middle of their band
+const YTICKS = [
+  { v: -MID, s: "gone" },
+  ...RUNGS.map(r => ({ v: -Math.log10(r), s: "\u00f7" + r })),
+  { v: 0, s: "\u00d71" },
+  ...[...RUNGS].reverse().map(r => ({ v: Math.log10(r), s: "\u00d7" + r })),
+  { v: MID, s: "new" },
+];
 // The static index, and everything the current area selection implies: which papers
 // it keeps, how many, and the terms used by them with their two labels.
 let data, keep, selected = 0, terms = [];
-let chart, current = null;
+let chart, scatter, current = null;
 const shards = {};   // conference-year -> the papers of that venue, fetched on first use
-const REAL_RANDOM = Math.random;   // captured once: the cloud is redrawn on every filter change
-const picked = new Set();   // empty until the user chooses: no cloud before that
+const picked = new Set();   // empty until the user chooses: no map before that
 // The subareas kept, as "Area>Subarea".  Picking an area turns all of its subareas on,
 // which -- like the label groups below -- is the same as not filtering it at all.
 const SUB = ">";
@@ -163,16 +176,6 @@ const subKeys = area => area.subareas.map(s => area.name + SUB + s.name);
 // groups partition the terms and "all on" is the same as no filter at all.
 const GROUPS = { trend: ["hot", "stable", "faded"], reach: ["ubiquitous", "niche"] };
 const on = { trend: new Set(GROUPS.trend), reach: new Set(GROUPS.reach) };  // all on = no filter
-
-// Deterministic PRNG: the cloud layout must be identical on every run.
-function seeded(a) {
-  return function () {
-    a = a + 0x6d2b79f5 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
 
 // Papers per (conference, year) are counted into a flat grid; these read one year of it.
 const at = (counts, ci, j) => counts[ci * data.years.length + j];
@@ -224,7 +227,7 @@ function membership() {
   return Uint8Array.from(data.papers.pair, id => allowed[id] ? 1 : 0);
 }
 
-// Counts, trend and reach are all recomputed over the chosen areas, so the cloud, the
+// Counts, trend and reach are all recomputed over the chosen areas, so the map, the
 // plot and the paper list describe the same papers.  2.7k terms over 45k papers is
 // little enough to redo on every click, which is what lets the page be static files.
 function recompute() {
@@ -398,12 +401,8 @@ function render() {
   }
 
   const matching = terms.filter(t => on.trend.has(t.trend) && on.reach.has(t.reach));
-  const shown = matching.slice(0, CLOUD_TERMS);
-  // Filled in properly once the layout has run: it drops whatever does not fit, so
-  // the real number is only known then.
-  document.getElementById("cloud-count").innerHTML = matching.length
-    ? `<b>&hellip;</b> of <b>${matching.length.toLocaleString()}</b> matching terms in the cloud`
-    : "";
+  // The counter is written by the map itself: how many of these it found room to name.
+  document.getElementById("plot-count").innerHTML = "";
   document.getElementById("all-terms").innerHTML =
     matching.map(t => `<option value="${escapeHtml(t.term)}">`).join("");
 
@@ -413,17 +412,19 @@ function render() {
       `${picked.size} area${picked.size === 1 ? "" : "s"}`
     : `${data.confs.join(", ")} ${data.years[0]}–${data.years.at(-1)}`;
 
-  const cloud = document.getElementById("cloud");
-  const empty = document.getElementById("cloud-empty");
-  cloud.style.display = shown.length ? "block" : "none";
-  empty.style.display = shown.length ? "none" : "block";
+  const box = document.getElementById("scatter-box");
+  const empty = document.getElementById("scatter-empty");
+  box.style.display = matching.length ? "block" : "none";
+  empty.style.display = matching.length ? "none" : "block";
   empty.textContent = picked.size ? "No term in these areas carries both labels."
                                   : "Choose a primary area to see the terms.";
-  if (shown.length) drawCloud(shown, matching.length);
+  if (matching.length) drawMap(matching);
+  else if (scatter) { scatter.destroy(); scatter = null; }
 }
 
 function clearTerm() {
   current = null;
+  highlight();
   if (chart) { chart.destroy(); chart = null; }
   document.getElementById("term-title").textContent = "No term selected";
   document.getElementById("term-title").classList.add("muted");
@@ -433,54 +434,166 @@ function clearTerm() {
   document.getElementById("papers-hint").textContent = "Pick a term, then a point on the graph.";
 }
 
-function drawCloud(shown, matching) {
-  const canvas = document.getElementById("cloud");
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = canvas.clientWidth * dpr;
-  canvas.height = canvas.clientHeight * dpr;
+// Where a term sits on the growth axis: the log of the movement its trend label was
+// read off, clamped to the +-10x the axis covers.  A term whose early window is empty
+// has no ratio at all -- it arrived from nothing -- and sits in the edge row above that,
+// as does one that left for nothing in the row below.  A selection with no rated year
+// behind it has neither window and reads as unmoved.
+const growth = t =>
+  t.early && t.late ? Math.max(-1, Math.min(1, Math.log10(t.late / t.early)))
+  : t.late ? edge(t, 1) : t.early ? edge(t, -1) : 0;
 
-  const top = shown[0].count;
-  // Font size scales with the square root of the count, so the area a term covers --
-  // what the eye actually compares -- is proportional to the count.  The constant is
-  // solved for rather than fixed: the words' total area is set to fill a share of the
-  // canvas, so a filter that leaves only small terms still fills the picture instead
-  // of drawing them so large that most would not fit.
-  const ink = shown.reduce((sum, t) => sum + t.count * t.term.length, 0);
-  const scale = Math.sqrt(FILL * canvas.width * canvas.height / (0.55 * ink));
+// The edge rows are crowded -- 264 terms arrived from nothing over the whole corpus --
+// so they are spread over a band instead of stacked on one line.  The place inside the
+// band is hashed from the term, so it is the same on every draw and a term does not
+// hop about as the filters change.
+const edge = (t, side) => side * (EDGE[0] + (EDGE[1] - EDGE[0]) * hash(t.key));
+const hash = s => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return (h >>> 0) / 4294967296;
+};
 
-  Math.random = seeded(data.seed);
-  // wordcloud2 skips a word it cannot place, so the counter is tallied from the
-  // words it reports as drawn.  Redraws overlap, so a finished layout writes the
-  // counter only if it is still the newest one.
-  const id = ++drawId;
-  let drawn = 0;
-  const tally = event => { if (event.detail.drawn) drawn++; };
-  canvas.addEventListener("wordclouddrawn", tally);
-  canvas.addEventListener("wordcloudstop", () => {
-    Math.random = REAL_RANDOM;
-    canvas.removeEventListener("wordclouddrawn", tally);
-    if (id !== drawId) return;
-    document.getElementById("cloud-count").innerHTML =
-      `<b>${drawn.toLocaleString()}</b> of <b>${matching.toLocaleString()}</b>`
-      + ` matching terms in the cloud`;
-  }, { once: true });
+// Acronyms warm, words cool.  A ubiquitous term is filled in, a
+// niche one left hollow, so reach reads off the dot without spending an axis on it.
+const tint = (t, a) => t.acronym ? `hsla(28, 80%, 64%, ${a})` : `hsla(212, 60%, 70%, ${a})`;
+const face = t => tint(t, t.reach === "ubiquitous" ? 0.7 : 0.06);
 
-  WordCloud(canvas, {
-    list: shown.map(t => [t.term, t.count]),
-    weightFactor: w => Math.max(10 * dpr, Math.sqrt(w) * scale),
-    fontFamily: 'ui-sans-serif, system-ui, "Segoe UI", sans-serif',
-    color: (word, weight) => {
-      const t = Math.sqrt(weight / top);
-      return shown.find(s => s.term === word).acronym
-        ? `hsl(28, 80%, ${45 + t * 25}%)`
-        : `hsl(212, 55%, ${52 + t * 28}%)`;
+// The rungs of the growth axis, drawn under the dots: solid where a term has not moved,
+// dashed at the 1.5x that divides hot and faded from stable, and a dotted line fencing
+// off the two edge rows, whose terms are placed rather than measured.
+const guides = {
+  id: "guides",
+  beforeDatasetsDraw({ ctx, chartArea: area, scales }) {
+    const line = (v, dash, color) => {
+      ctx.setLineDash(dash);
+      ctx.strokeStyle = color;
+      const y = Math.round(scales.y.getPixelForValue(v)) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(area.left, y);
+      ctx.lineTo(area.right, y);
+      ctx.stroke();
+    };
+    ctx.save();
+    ctx.lineWidth = 1;
+    for (const { v } of YTICKS) {
+      const hot = Math.abs(Math.abs(v) - Math.log10(HOT)) < 1e-9;
+      line(v, hot ? [5, 4] : [], v === 0 ? "#3d4757" : hot ? "#39424f" : "#222833");
+    }
+    for (const side of [-1, 1]) line(side * (1 + EDGE[0]) / 2, [1, 3], "#2b323d");
+    ctx.restore();
+  },
+};
+
+// Names for the biggest terms that have room for one.  The dots come in descending
+// order of papers, so a label is drawn if its box misses every box already placed and
+// the map names the largest terms it can fit -- the rest answer to hover and to search.
+// The selected term is named first, so picking one from the search box always shows it.
+const names = {
+  id: "names",
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea: area } = chart;
+    const dots = chart.getDatasetMeta(0).data, points = chart.data.datasets[0].data;
+    const boxes = [];
+    ctx.save();
+    ctx.font = '12px ui-sans-serif, system-ui, "Segoe UI", sans-serif';
+    ctx.textBaseline = "middle";
+    const place = i => {
+      const dot = dots[i], t = points[i].t, w = ctx.measureText(t.term).width;
+      // To the right of the dot, or to its left where that would leave the plot.
+      const right = dot.x + 9 + w < area.right;
+      const box = right ? { l: dot.x + 7, r: dot.x + 9 + w } : { l: dot.x - 9 - w, r: dot.x - 7 };
+      box.t = dot.y - 8;
+      box.b = dot.y + 8;
+      if (box.l < area.left || box.t < area.top || box.b > area.bottom) return false;
+      if (boxes.some(o => o.l < box.r && box.l < o.r && o.t < box.b && box.t < o.b)) return false;
+      boxes.push(box);
+      ctx.fillStyle = t === current ? "#ffffff" : "#c1cbd7";
+      ctx.textAlign = right ? "left" : "right";
+      ctx.fillText(t.term, right ? box.l : box.r, dot.y);
+      return true;
+    };
+    const chosen = points.findIndex(p => p.t === current);
+    if (chosen >= 0) place(chosen);
+    for (let i = 0; i < points.length && boxes.length < LABELS; i++) place(i);
+    ctx.restore();
+    const note = `<b>${boxes.length}</b> named of `
+      + `<b>${points.length.toLocaleString()}</b> matching terms`;
+    const count = document.getElementById("plot-count");
+    if (count.innerHTML !== note) count.innerHTML = note;
+  },
+};
+
+// The map: how big a term is against how far it moved.  Papers run along a log axis
+// because the counts span four decades, and growth along another because a halving and
+// a doubling should be the same distance from the middle.  Both numbers are already on
+// the term -- count, and the two window shares the trend label was read off -- so the
+// layout is a placement, not a search, and comes out the same on every draw.
+function drawMap(shown) {
+  const points = shown.map(t => ({ x: t.count, y: growth(t), t }));
+  if (scatter) scatter.destroy();
+  scatter = new Chart(document.getElementById("scatter"), {
+    type: "scatter",
+    data: {
+      datasets: [{
+        data: points,
+        backgroundColor: points.map(p => face(p.t)),
+        borderColor: points.map(p => tint(p.t, 0.95)),
+        borderWidth: 1.5,
+        radius: points.map(p => p.t === current ? 8 : 4),
+        hoverRadius: 8,
+        hitRadius: 4,
+      }],
     },
-    backgroundColor: "#161b22",
-    rotateRatio: 0,
-    shuffle: false,
-    gridSize: Math.round(4 * dpr),
-    click: item => select(shown.find(t => t.term === item[0])),
+    options: {
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: "nearest", intersect: true },
+      onClick: (event, hits) => { if (hits.length) select(shown[hits[0].index]); },
+      onHover: (event, hits) => {
+        event.native.target.style.cursor = hits.length ? "pointer" : "default";
+      },
+      scales: {
+        x: {
+          type: "logarithmic",
+          grid: { color: "#1c222c" },
+          ticks: { color: "#8b949e" },
+          title: { display: true, text: "papers using the term", color: "#8b949e" },
+        },
+        y: {
+          min: -SPAN, max: SPAN,
+          grid: { display: false },
+          border: { display: false },
+          afterBuildTicks: axis => { axis.ticks = YTICKS.map(t => ({ value: t.v })); },
+          ticks: { color: "#8b949e", autoSkip: false, callback: (v, i) => YTICKS[i].s },
+          title: { display: true, color: "#8b949e",
+                   text: "share of the papers, first two years \u2192 last two" },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          displayColors: false,
+          callbacks: {
+            title: hits => hits[0].raw.t.term,
+            label: hit => `${hit.raw.t.count.toLocaleString()} papers \u00b7 `
+              + `${hit.raw.t.trend}${movement(hit.raw.t)} \u00b7 ${hit.raw.t.reach}`,
+          },
+        },
+      },
+    },
+    plugins: [guides, names],
   });
+}
+
+// The selected term is drawn larger and named first, so the search box, the map and the
+// plot below all point at the same term.  Only the radii move, so the map is updated in
+// place rather than laid out again.
+function highlight() {
+  if (!scatter) return;
+  const set = scatter.data.datasets[0];
+  set.radius = set.data.map(p => p.t === current ? 8 : 4);
+  scatter.update("none");
 }
 
 // Papers per (conference, year) for one term -- the line plot.  null, not 0, for a
@@ -506,6 +619,7 @@ const movement = t =>
 
 function select(term) {
   current = term;
+  highlight();
   document.getElementById("term-title").textContent =
     `${term.term} — ${term.count.toLocaleString()} papers · ${term.trend}${movement(term)} · ${term.reach}`;
   document.getElementById("term-title").classList.remove("muted");
