@@ -2,7 +2,7 @@
 
 Which ideas the machine learning community actually talked about, 2021&ndash;2026.
 
-**Live site: [https://users.renyi.hu/~muntag/jargonome/](https://users.renyi.hu/~muntag/jargonome/)** &mdash; the
+**Live site: [marton.muntag.hu/jargonome](https://marton.muntag.hu/jargonome)** &mdash; the
 built corpus, published from `master`. Nothing below is needed to look at it.
 
 `jargonome` downloads every accepted paper from ICLR, ICML and NeurIPS across those
@@ -65,8 +65,8 @@ web/data/papers/*.json    titles, authors and links, one file per conference-yea
 
 There is no API: `build` writes what the page needs, and the area filters, both labels,
 the term counts, the map, the plot and the paper lists are all computed in the browser.
-2.7k terms over 45k papers is little enough to redo on every click. The index is 2.5 MB
-(825 KB gzipped) and is fetched once at load; the paper files are 11 MB gzipped in total
+3.6k terms over 60k papers is little enough to redo on every click. The index is 3.6 MB
+(1.2 MB gzipped) and is fetched once at load; the paper files are 4.7 MB gzipped in total
 and are fetched one conference-year at a time, on the click that needs one.
 
 ## Where the data comes from
@@ -85,13 +85,13 @@ merges back in whenever the main file arrives without them.
 
 Every oral is listed a second time as a poster, so about 8% of the raw rows are the
 same paper twice; `load()` keeps one row per title per conference-year. The corpus is
-**44,654 papers** from 48,492 raw rows.
+**60,410 papers** from 64,564 raw rows.
 
-**A year appears on the site before its papers do.** As of this writing NeurIPS 2026
-serves an empty list and ICML 2026 only the first page of its 6,797 accepted papers, so
-`fetch` skips both: it takes a year only when the file holds the venue's whole list
-(`count` rows and no `next` page), and never caches a half-published one. 2026 is
-therefore ICLR alone, 5,468 papers.
+**A year appears on the site before its papers do.** A venue puts up the year's file
+months before it fills it &mdash; an empty list, or only the first page &mdash; so `fetch`
+takes a year only when the file holds the venue's whole list (`count` rows and no `next`
+page), and never caches a half-published one. All three venues are complete through
+2026: ICLR 5,468, ICML 6,644 and NeurIPS 9,112 papers.
 
 ## Primary areas and subareas
 
@@ -104,7 +104,7 @@ one clicked and turning the last one off goes back to all of them. Term counts, 
 trend and reach labels, the plot and the paper list are all recomputed over the
 selection, so the panels always describe the same set of papers.
 
-The corpus has **11 areas and 133 subareas**. Three wrinkles in the published data are
+The corpus has **11 areas and 135 subareas**. Three wrinkles in the published data are
 smoothed over in `data/loaders.py`:
 
 - **NeurIPS 2024 and 2025 publish a subarea as the top-level label**, so their vision
@@ -124,8 +124,8 @@ smoothed over in `data/loaders.py`:
   which.
 
 **The areas only go back so far.** ICLR, ICML and NeurIPS published no area at all for
-2021 and 2022, and neither ICLR nor ICML did for 2023, and ICLR left 778 of its 2026
-papers untagged &mdash; 15,843 papers, 36% of the corpus. Those sit in a selectable `Unspecified` area. Papers whose venue gave an area
+2021 and 2022, and neither ICLR nor ICML did for 2023, and of the 2026 papers ICLR left
+778 untagged, ICML 685 and NeurIPS 745 &mdash; 17,059 papers, 28% of the corpus. Those sit in a selectable `Unspecified` area. Papers whose venue gave an area
 but no subarea sit in an `Unspecified` subarea of that area. So any filtered plot reads
 zero for the early years, which is missing metadata rather than a real absence; the page
 says so above the filter. Filter on `All` (or include `Unspecified`) for a trend line
@@ -189,12 +189,13 @@ Years the selection has no papers in are skipped, and reach ignores years where 
 selection is missing a venue &mdash; without that, the missing early-year areas above
 would make every term in a filtered view look hot and niche at once.
 
-Both labels are read over the years **all three venues** have published, so they
-currently stop at 2025. A share of an ICLR-only 2026 is not the same measurement as a
-share of a full year: leaving it in the trend window would read every ICLR-flavoured
-term as hot and every NeurIPS-flavoured one as faded. The 2026 papers still count
-everywhere else &mdash; a term's place on the map, the plot, the paper lists. A selection
-with no complete year behind it at all, such as a subarea only 2026 has used, has
+Both labels are read over the years **all three venues** have published &mdash; currently
+all of 2021&ndash;2026. A share of a year only one venue has published (ICLR comes out
+months before the other two) is not the same measurement as a share of a full year:
+leaving it in the trend window would read every term of that venue's flavour as hot and
+the rest as faded. Such a year's papers still count everywhere else &mdash; a term's
+place on the map, the plot, the paper lists. A selection with no complete year behind
+it at all, such as a subarea only one venue has used, has
 nothing to compare and reads as `stable`. In the plot, a venue that has not published a
 year is sent as `null` rather than `0`, so its line stops instead of diving to the axis.
 

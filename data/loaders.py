@@ -111,8 +111,8 @@ def _get(url):
 def fetch(force=False):
     """Download each conference-year once, keeping only the fields we use.
 
-    A venue puts the year on its site well before the papers: NeurIPS 2026 serves
-    an empty list, and ICML 2026 only the first page of its 6797 accepted papers.
+    A venue puts the year on its site well before the papers: in August 2026 NeurIPS
+    served an empty list, and ICML only the first page of its 6797 accepted papers.
     Both are skipped until the full listing is up, so no half-published year ever
     reaches the index.
     """

@@ -153,8 +153,8 @@ def export(papers, index):
                 "seed": SEED,
                 "confs": loaders.CONFS,
                 "years": years,
-                # Which venues have published which year at all: 2026 is ICLR alone
-                # so far, and the plot breaks its line rather than drawing a zero.
+                # Which venues have published which year at all: ICLR comes out months
+                # before the others, and the plot breaks its line rather than drawing a zero.
                 "published": [
                     [int((c, y) in published) for y in years] for c in loaders.CONFS
                 ],

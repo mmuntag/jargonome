@@ -96,10 +96,8 @@
           term shows the two shares it was judged on.  <em>Ubiquitous</em>: all three
           conferences use it in at least half the years it appears in &mdash; otherwise
           <em>niche</em>.</div>
-        <div class="hint">2026 is ICLR alone so far &mdash; ICML has published only part
-          of its list and NeurIPS none of it. Those papers count in the map, the plot
-          and the lists, but both labels are read over the years all three venues are in,
-          so they stop at 2025.</div>
+        <div class="hint">Both labels are read over the years all three venues have
+          published, currently 2021&ndash;2026.</div>
       </div>
     </div>
     <div class="row"><span class="label">Trend</span><div class="chips" id="trend"></div></div>
@@ -203,7 +201,7 @@ const share = (cells, counts, j) => {
 // between 2021 and 2025 while NeurIPS fell from 53% to 45%, enough on its own to carry
 // a single-venue term across the 1.5x line.  The first two years are compared against
 // the last two, which smooths the single-year noise.  A selection with no complete year
-// behind it -- a subarea only 2026 has used, say -- has nothing to compare and reads
+// behind it -- a subarea only one venue has used, say -- has nothing to compare and reads
 // as stable.  The two window means come back with the label: they are what it is read
 // off, and the term title shows them.
 function trend(rates) {
@@ -230,7 +228,7 @@ function membership() {
 }
 
 // Counts, trend and reach are all recomputed over the chosen areas, so the map, the
-// plot and the paper list describe the same papers.  2.7k terms over 45k papers is
+// plot and the paper list describe the same papers.  3.6k terms over 60k papers is
 // little enough to redo on every click, which is what lets the page be static files.
 function recompute() {
   keep = membership();
