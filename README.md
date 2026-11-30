@@ -144,38 +144,39 @@ counts themselves.
 
 **Trend** compares the term's *share* of the papers in the first two years against the
 last two. Shares, not counts: the three conferences grew from 4.4k papers in 2021 to
-13k in 2025, so raw counts rise for nearly every term. The share is *macro-averaged*
+21k in 2026, so raw counts rise for nearly every term. The share is *macro-averaged*
 over the venues &mdash; each conference's own share computed separately, then the three
 averaged with equal weight &mdash; rather than pooled into one ratio, because the mix of
-venues moved as well as their size: ICLR went from 20% of the papers in 2021 to 29% in
-2025 while NeurIPS fell from 53% to 45%. Pooled, that drift alone is a factor of 1.5 for
-an ICLR-flavoured term and 0.84 for a NeurIPS-flavoured one, which is enough to set the
-label by itself; it read the classical `Bayesian` and `Markov decision` vocabulary as
-fading when within each venue it held flat. Weighting the venues equally removes it, and
-moves 281 of the 2,681 terms. A move of 1.5&times; either way makes a term `hot` or
-`faded`; anything in between is `stable`. Over the whole corpus that splits the
-vocabulary into roughly equal thirds &mdash; `LLMs` and `diffusion models` hot,
-`Transformer` and `reinforcement learning` stable, `deep neural networks` and `gradient
-descent` faded.
+venues moved as well as their size: ICLR went from 20% of the papers in 2021&ndash;22 to
+27% in 2025&ndash;26 while NeurIPS fell from 55% to 44%. Pooled, that drift alone is a
+factor of 1.34 for an ICLR-flavoured term and 0.80 for a NeurIPS-flavoured one, most of
+the way to a label by itself; it read `robotic manipulation` and `anomaly detection` as
+hot and `Bellman` as fading when within each venue they held steady, and called the rise
+of `synthetic data` and `uncertainty quantification` stable. Weighting the venues
+equally removes it, and moves 272 of the 3,616 terms. A move of 1.5&times; either way
+makes a term `hot` or `faded`; anything in between is `stable`. Over the whole corpus
+that splits the vocabulary into 1,571 hot, 864 stable and 1,181 faded &mdash; `large
+language models` and `diffusion models` hot, `Transformer` and `reinforcement learning`
+stable, `deep neural networks` and `gradient descent` faded.
 
 Selecting a term shows the two shares the label was read off, next to its name:
-`Transformer &mdash; 3,517 papers · stable (6.0% → 8.7%, ×1.46) · ubiquitous`. A term
+`Transformer &mdash; 4,685 papers · stable (6.0% → 8.2%, ×1.37) · ubiquitous`. A term
 with no papers in the early window has grown from nothing and gives `none → 1.2%`
 instead of a ratio.
 
 **Reach** asks whether all three conferences use the term, counted per year and only
 over the years the term appears in at all &mdash; a term that is merely young is not
 called niche for the years before it existed. It is `ubiquitous` when at least half of
-those years have it at every venue, otherwise `niche`: 1,749 against 932 over the whole
+those years have it at every venue, otherwise `niche`: 2,461 against 1,155 over the whole
 corpus, and roughly the same 2:1 split inside each of the three trend classes, so the
-two labels really do measure different things. `Waymo Open Dataset` and `Text-to-SQL`
-are niche; `LLMs` and `lower bound` are not.
+two labels really do measure different things. `GRPO` and `Sparse Autoencoders` are
+niche; `large language models` and `lower bound` are not.
 
 Two counters read off the filters. Above the map, how many of the terms on it got a
-name (`70 named of 2,681 matching terms`) &mdash; every matching term is drawn, but a
+name (`70 named of 3,616 matching terms`) &mdash; every matching term is drawn, but a
 name is only written where one fits, so the number is tallied from what landed; in the
 header, the terms themselves and the papers
-behind them &mdash; `682 terms, used by 1,124 of the 2,031 papers in 1 area`, where the
+behind them &mdash; `2,077 terms, used by 3,104 of the 3,106 papers in 1 area`, where the
 middle number is the papers in the selection using at least one term the labels allow
 (with every label on, the gap to the last number is the papers carrying no extracted
 term at all).
@@ -215,7 +216,7 @@ sign of being domain vocabulary rather than prose:
 
 That last pair of tests is what keeps out academic boilerplate. Cohesion alone is not
 enough: `wide range` and `et al` stick together at least as tightly as any real term.
-What separates them is titles &mdash; `in-context learning` names 36% of the titles of
+What separates them is titles &mdash; `in-context learning` names 33% of the titles of
 the papers that use it and `gradient descent` 16%, while `wide range`, `shed light` and
 `et al` name essentially none. Collocation strength is measured over token positions,
 not documents; at document level a word like `learning` appears in half the corpus and
@@ -266,7 +267,7 @@ web/data/           what build writes for it: the index and the paper files
 ## The map
 
 Every matching term is a dot: how big it is along the x axis, how far it moved along
-the y. Both axes are logarithmic. Papers because the counts run from 20 to 7,900, four
+the y. Both axes are logarithmic. Papers because the counts run from 20 to 11,700, three
 decades that a linear axis would pile against the left edge; growth because a halving
 and a doubling should sit the same distance from the middle. The y axis is the ratio
 behind the `trend` label &mdash; the term's share of the last two years over its share
@@ -281,7 +282,7 @@ placement rather than a search, and nothing is dropped for want of room.
 
 Two rows sit past the &times;10 rungs, fenced off by a dotted line: `new` for a term
 whose first window is empty and `gone` for one whose last is, which have no ratio to
-plot at all. 264 terms arrived from nothing over the whole corpus, so those rows are
+plot at all. 552 terms arrived from nothing over the whole corpus, so those rows are
 spread over a band rather than stacked on one line, each term hashed to its own place
 in it. A ratio beyond &times;10 is clamped onto the rung itself.
 

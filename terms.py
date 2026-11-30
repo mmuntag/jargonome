@@ -9,7 +9,7 @@ shows at least one sign of being domain vocabulary rather than prose:
   * for multi-word terms, its parts stick together far more than chance (NPMI)
     *and* it is named in a fair share of its papers' titles.  That last test is
     what separates real vocabulary from cohesive academic prose: "gradient
-    descent" heads 16% of its titles and "in-context learning" 36%, while "wide
+    descent" heads 16% of its titles and "in-context learning" 33%, while "wide
     range", "shed light" and "et al" head essentially none.
 
 Counting is document-level: a term is counted once per paper, no matter how often it

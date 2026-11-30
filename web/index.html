@@ -92,7 +92,7 @@
           grew or shrank by 1.5&times; from the first two years to the last two &mdash;
           otherwise <em>stable</em>.  The share is averaged over the three conferences
           with each weighted equally, so a term cannot move on the venue mix alone
-          &mdash; ICLR grew from 20% to 29% of the papers over these years.  A selected
+          &mdash; ICLR grew from 20% to 27% of the papers over these years.  A selected
           term shows the two shares it was judged on.  <em>Ubiquitous</em>: all three
           conferences use it in at least half the years it appears in &mdash; otherwise
           <em>niche</em>.</div>
@@ -195,11 +195,11 @@ const share = (cells, counts, j) => {
 
 // hot / stable / faded, from a term's share of each year's papers.
 //
-// Shares, not counts: the conferences grew from 4.4k to 13k papers a year, so raw
+// Shares, not counts: the conferences grew from 4.4k to 21k papers a year, so raw
 // counts rise for almost every term.  Macro-averaged over the venues rather than
-// pooled, because the mix of venues moved too: ICLR went from 20% to 29% of the papers
-// between 2021 and 2025 while NeurIPS fell from 53% to 45%, enough on its own to carry
-// a single-venue term across the 1.5x line.  The first two years are compared against
+// pooled, because the mix of venues moved too: ICLR went from 20% to 27% of the papers
+// between 2021-22 and 2025-26 while NeurIPS fell from 55% to 44%, most of the way to
+// carrying a single-venue term across the 1.5x line on its own.  The first two years are compared against
 // the last two, which smooths the single-year noise.  A selection with no complete year
 // behind it -- a subarea only one venue has used, say -- has nothing to compare and reads
 // as stable.  The two window means come back with the label: they are what it is read
